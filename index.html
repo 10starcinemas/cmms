@@ -181,6 +181,8 @@
       background: var(--field); color: var(--text); border: 1px solid var(--border-strong);
       border-radius: 8px; padding: 8px 12px; font-size: 14px; min-height: 38px;
     }
+    input, select, textarea { max-width: 100%; min-width: 0; }
+    select { text-overflow: ellipsis; }
     input::placeholder, textarea::placeholder { color: var(--placeholder); }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(212,180,98,0.22); }
     input[readonly] { background: var(--field-ro); color: var(--muted); }
@@ -301,6 +303,11 @@
       .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
       .kpi-grid .card { padding: 12px 14px; }
       .kpi-val { font-size: 32px; }
+
+      /* Filters fill the row instead of growing with the longest cinema name */
+      .filters > select, .filters > input { flex: 1 1 140px; }
+      .filters > #kdmBranchSelect { flex-basis: 100%; }
+      .filters > button { flex: 1 1 auto; }
 
       /* Bottom navigation on phones */
       nav[role="tablist"] { display: none; }
