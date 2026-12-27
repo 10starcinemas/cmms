@@ -190,4 +190,4 @@ Never put your real password or email address in the copy on GitHub, because the
 
 The portal is light from 6 am to 6 pm and dark at night, by the clock of each phone or PC. To choose yourself (for example in a dark booth), tap the cinema or role name in the header and pick **Auto**, **Light** or **Dark**. Each device remembers its own choice. The hours are in `applyTheme` near the top of `index.html`.
 
-The film strip runs while the portal signs in or syncs, and stops when it is done.
+A light passes along the gold line while the portal signs in or syncs, and stops when it is done.
