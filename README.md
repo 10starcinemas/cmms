@@ -194,4 +194,6 @@ A light passes along the gold line while the portal signs in or syncs, and stops
 
 ## Cinema photos
 
-The branch cards on Fleet Overview use the photos in the `images` folder, named by branch code (for example `images/BKT.webp`, about 960 pixels wide). To add one, put the file in `images` and add its code to `BRANCH_PHOTOS` in `index.html`. A branch without a photo keeps the plain card. The photos are public, so do not use pictures that show people, number plates or anything private.
+The branch cards on Fleet Overview use the photos in the `images` folder, named by branch code (for example `images/BKT.webp`, 1200 x 800 pixels). To add one, put the file in `images` and add its code to `BRANCH_PHOTOS` in `index.html`. After replacing a photo, raise `PHOTO_VERSION`. A branch without a photo keeps the plain card.
+
+The photos are public, so do not use pictures that show faces, number plates or anything private. People and vehicles were removed from the current photos by AI editing, so small areas are not a true record of the buildings.
