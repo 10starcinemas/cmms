@@ -61,13 +61,13 @@ Phone / PC  ->  index.html (GitHub Pages)  ->  Apps Script Web App  ->  Google S
 
 | | Cinema Manager | IT Administrator |
 |---|---|---|
-| 1. Fleet Overview | Yes, including Mark Active and lamp hours | Yes |
-| 2. Registry | View only | View, add and edit |
-| 3. Log Booth Maintenance | Yes, except Parts Swapping. Serial numbers are view only | Yes |
-| 4. Service History | Yes | Yes |
-| 5. Studio KDM Export | No | Yes |
-| 6. Asset Movement | No | Yes |
-| 7. Tickets | Send and view | Send, view and change status |
+| Fleet Overview | Yes, including Mark Active and lamp hours | Yes |
+| Registry | View only | View, add and edit |
+| Log Booth Maintenance | Yes, except Parts Swapping. Serial numbers are view only | Yes |
+| Service History | Yes | Yes |
+| Studio KDM Export | No | Yes |
+| Asset Movement | No | Yes |
+| Tickets | Send and view | Send, view and change status |
 | Cinemas shown | Only the one chosen at login | All |
 | Password | Not needed | Needed |
 | Stays signed in for | 30 days | 12 hours |
@@ -82,15 +82,15 @@ Five wrong passwords lock new IT sign-ins for 15 minutes. Signing in needs the i
 
 | Tab | What it does |
 |-----|--------------|
-| 1. Fleet Overview | Branch cards, lamp alerts (85%+ of rated life), missing serial numbers |
-| 2. Projector & IMB Registry | Searchable list of every screen, with Log PM, Edit S/N and **Edit details** buttons, plus **+ Add screen** (see below) |
-| 3. Log Booth Maintenance | Form for service records. A *Lamp Replacement* resets runtime hours to 0 |
+| Fleet Overview | Branch cards, lamp alerts (85%+ of rated life), missing serial numbers |
+| Projector & IMB Registry | Searchable list of every screen, with Log PM, Edit S/N and **Edit details** buttons, plus **+ Add screen** (see below) |
+| Log Booth Maintenance | Form for service records. A *Lamp Replacement* resets runtime hours to 0 |
 | 3b. Parts Swapping (category in the form) | Exchange a projector, media server or lamp hours between two halls. The registry updates for both halls automatically |
-| 4. Service History | All submitted records, with CSV download |
-| 5. Studio KDM Export | Download a branch KDM sheet and update the branch KDM email |
-| 6. Asset Movement | Record and list every projector / media server movement between halls, branches, storage and vendors (see below) |
+| Service History | All submitted records, with CSV download |
+| Studio KDM Export | Download a branch KDM sheet and update the branch KDM email |
+| Asset Movement | Record and list every projector / media server movement between halls, branches, storage and vendors (see below) |
 
-## Editing the fleet (tab 2)
+## Editing the fleet
 
 You do not need to open the Google Sheet to change the `Screens` tab.
 
@@ -100,7 +100,7 @@ You do not need to open the Google Sheet to change the `Screens` tab.
 - Screens can not be deleted from the portal. To retire a hall, set its status to *Down / Awaiting Parts* and add a note, or delete the row in the sheet by hand if you are sure.
 - To exchange units between halls use **Asset Movement**, and for a lamp change or service use **Log Booth Maintenance**, so the history is kept.
 
-## Asset Movement (tab 6)
+## Asset Movement
 
 Use it to track where each projector and media server has been. Pick a movement type:
 
@@ -169,13 +169,13 @@ The registry and the watchlist show one card per screen, with the hall name, sta
 
 On a phone the sections are in a bar at the bottom of the screen: Overview, Registry, Log service, History and More. **More** opens Studio KDM export, Asset movement and Problem tickets. The red number on Overview is how many screens are down. The red number on More is how many problem tickets are not solved.
 
-## Problem tickets (tab 7)
+## Problem tickets
 
 Staff tap **Report a problem** in the header, fill in the form and tap **Send report**. The ticket is saved in the `Tickets` tab (created on the first report) and emailed to the manager. "Show stopped" also marks the screen as down.
 
 The report needs an internet connection and is not kept for later. If it does not go through, the form says so and keeps what was typed. If the ticket is saved but the email fails, staff are told to phone, and the ticket shows "Email not sent".
 
-In tab 7 a ticket can be moved between Open, In progress and Solved. When a ticket is solved and the hall is still marked as down, the portal asks whether to mark it Active. Only an IT Administrator can change a ticket.
+In **Tickets**, a ticket can be moved between Open, In progress and Solved. When a ticket is solved and the hall is still marked as down, the portal asks whether to mark it Active. Only an IT Administrator can change a ticket.
 
 ### Turning on the emails
 
