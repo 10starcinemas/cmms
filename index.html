@@ -11,7 +11,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet" />
-  <style>
+  <script>
+  // Auto theme: light from 6 am to 6 pm by this device's clock, dark at night. A manual choice is kept on this device.
+  function themeMode() { try { return localStorage.getItem("10star_theme") || "auto"; } catch (e) { return "auto"; } }
+  function applyTheme() {
+    const m = themeMode(), h = new Date().getHours();
+    const t = m === "auto" ? (h >= 6 && h < 18 ? "light" : "dark") : m;
+    if (document.documentElement.dataset.theme !== t) document.documentElement.dataset.theme = t;
+    document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#FFFFFF" : "#070D1B";
+    document.querySelectorAll(".theme-pick button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m ? "true" : "false"));
+  }
+  function setTheme(m) { try { localStorage.setItem("10star_theme", m); } catch (e) {} applyTheme(); }
+  applyTheme();
+  setInterval(applyTheme, 60000);
+  document.addEventListener("visibilitychange", applyTheme);
+  document.addEventListener("DOMContentLoaded", applyTheme);
+</script>
+<style>
     :root {
       --bg: #0A1222;
       --surface: #101B30;
@@ -28,9 +44,35 @@
       --green: #34D399;
       --amber: #F59E42;
       --red: #F26D6D;
+      --accent-text: #D4B462; --red-fill: #F26D6D; --red-hover: #FF8A8A; --red-ink: #2B0707; --green-fill: #34D399; --green-ink: #04261A;
+      --field: #0B1527; --field-ro: #0D1830; --placeholder: #7486A8; --hover: rgba(255,255,255,0.025);
+      --head: linear-gradient(95deg, #070D1B 0%, #111F3A 100%); --rail: #0C1628; --foot: #070D1B; --bar: rgba(7,13,27,0.97);
+      --ok-t: #5EE0B0; --warn-t: #FDBA74; --bad-t: #FCA5A5; --info-t: #8EC3FF; --shadow: rgba(0,0,0,0.5);
+      --film: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22144%22 height=%2222%22%3E%3Crect width=%22144%22 height=%2222%22 fill=%22%231B2D50%22/%3E%3Cg fill=%22%23060B17%22%3E%3Crect x=%222%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2211%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2220%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2229%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2238%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2247%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2256%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2265%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2274%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2283%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2292%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22101%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22110%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22119%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22128%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22137%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%222%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2211%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2220%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2229%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2238%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2247%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2256%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2265%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2274%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2283%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2292%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22101%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22110%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22119%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22128%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22137%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3C/g%3E%3Crect x=%221.5%22 y=%227%22 width=%2233%22 height=%228%22 rx=%221.5%22 fill=%22%23D4B462%22/%3E%3Cpolygon points=%2218.0%2C7.8 18.8%2C9.9 21.0%2C10.0 19.3%2C11.4 19.9%2C13.6 18.0%2C12.3 16.1%2C13.6 16.7%2C11.4 15.0%2C10.0 17.2%2C9.9%22 fill=%22%231B2D50%22/%3E%3Crect x=%2237.5%22 y=%227%22 width=%2233%22 height=%228%22 rx=%221.5%22 fill=%22%230C1730%22/%3E%3Crect x=%2273.5%22 y=%227%22 width=%2233%22 height=%228%22 rx=%221.5%22 fill=%22%230C1730%22/%3E%3Crect x=%22109.5%22 y=%227%22 width=%2233%22 height=%228%22 rx=%221.5%22 fill=%22%230C1730%22/%3E%3C/svg%3E");
+      --film-h: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22224%22 height=%2248%22%3E%3Crect width=%22224%22 height=%2248%22 fill=%22%231B2D50%22/%3E%3Cg fill=%22%23060B17%22%3E%3Crect x=%223.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2217.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2231.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2245.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2259.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2273.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2287.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22101.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22115.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22129.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22143.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22157.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22171.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22185.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22199.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22213.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%223.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2217.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2231.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2245.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2259.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2273.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2287.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22101.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22115.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22129.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22143.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22157.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22171.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22185.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22199.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22213.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3C/g%3E%3Crect x=%221.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%23D4B462%22/%3E%3Cpolygon points=%2228.0%2C14.4 30.4%2C20.7 37.1%2C21.0 31.8%2C25.2 33.6%2C31.8 28.0%2C28.0 22.4%2C31.8 24.2%2C25.2 18.9%2C21.0 25.6%2C20.7%22 fill=%22%231B2D50%22/%3E%3Crect x=%2257.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%230C1730%22/%3E%3Crect x=%22113.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%230C1730%22/%3E%3Crect x=%22169.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%230C1730%22/%3E%3C/svg%3E");
+      --film-v: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2248%22 height=%22224%22%3E%3Cg transform=%22translate%2848 0%29 rotate%2890%29%22%3E%3Crect width=%22224%22 height=%2248%22 fill=%22%231B2D50%22/%3E%3Cg fill=%22%23060B17%22%3E%3Crect x=%223.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2217.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2231.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2245.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2259.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2273.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2287.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22101.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22115.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22129.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22143.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22157.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22171.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22185.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22199.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22213.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%223.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2217.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2231.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2245.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2259.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2273.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2287.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22101.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22115.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22129.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22143.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22157.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22171.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22185.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22199.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22213.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3C/g%3E%3Crect x=%221.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%23D4B462%22/%3E%3Cpolygon points=%2218.4%2C24.0 24.7%2C21.6 25.0%2C14.9 29.2%2C20.2 35.8%2C18.4 32.0%2C24.0 35.8%2C29.6 29.2%2C27.8 25.0%2C33.1 24.7%2C26.4%22 fill=%22%231B2D50%22/%3E%3Crect x=%2257.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%230C1730%22/%3E%3Crect x=%22113.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%230C1730%22/%3E%3Crect x=%22169.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%230C1730%22/%3E%3C/g%3E%3C/svg%3E");
+      color-scheme: dark;
       --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
     }
+    /* Day theme: the logo's navy as text on white, gold kept for buttons */
+    html[data-theme="light"] {
+      --bg: #EDF1F8; --surface: #FFFFFF; --surface-2: #F3F6FB; --surface-3: #E3EAF5; --border: #D3DCEA; --border-strong: #8C9AB3;
+      --text: #10264D; --muted: #50607D; --accent-hover: #C8A74F; --accent-text: #785708;
+      --blue: #0B55AB; --green: #08704D; --amber: #9A4B00; --red: #B42318;
+      --red-fill: #C5302A; --red-hover: #A92620; --red-ink: #FFFFFF; --green-fill: #08704D; --green-ink: #FFFFFF;
+      --field: #FFFFFF; --field-ro: #EDF1F8; --placeholder: #66758F; --hover: rgba(16,38,77,0.035);
+      --head: #FFFFFF; --rail: #10264D; --foot: #FFFFFF; --bar: rgba(255,255,255,0.97);
+      --ok-t: #07603F; --warn-t: #8A4300; --bad-t: #A3201A; --info-t: #0B4C98; --shadow: rgba(16,38,77,0.2);
+      --film: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22144%22 height=%2222%22%3E%3Crect width=%22144%22 height=%2222%22 fill=%22%2310264D%22/%3E%3Cg fill=%22%23FFFFFF%22%3E%3Crect x=%222%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2211%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2220%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2229%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2238%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2247%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2256%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2265%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2274%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2283%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2292%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22101%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22110%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22119%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22128%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22137%22 y=%222%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%222%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2211%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2220%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2229%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2238%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2247%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2256%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2265%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2274%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2283%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%2292%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22101%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22110%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22119%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22128%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3Crect x=%22137%22 y=%2217%22 width=%225%22 height=%223%22 rx=%220.8%22/%3E%3C/g%3E%3Crect x=%221.5%22 y=%227%22 width=%2233%22 height=%228%22 rx=%221.5%22 fill=%22%23D4B462%22/%3E%3Cpolygon points=%2218.0%2C7.8 18.8%2C9.9 21.0%2C10.0 19.3%2C11.4 19.9%2C13.6 18.0%2C12.3 16.1%2C13.6 16.7%2C11.4 15.0%2C10.0 17.2%2C9.9%22 fill=%22%2310264D%22/%3E%3Crect x=%2237.5%22 y=%227%22 width=%2233%22 height=%228%22 rx=%221.5%22 fill=%22%232C4675%22/%3E%3Crect x=%2273.5%22 y=%227%22 width=%2233%22 height=%228%22 rx=%221.5%22 fill=%22%232C4675%22/%3E%3Crect x=%22109.5%22 y=%227%22 width=%2233%22 height=%228%22 rx=%221.5%22 fill=%22%232C4675%22/%3E%3C/svg%3E");
+      --film-h: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22224%22 height=%2248%22%3E%3Crect width=%22224%22 height=%2248%22 fill=%22%2310264D%22/%3E%3Cg fill=%22%23FFFFFF%22%3E%3Crect x=%223.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2217.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2231.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2245.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2259.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2273.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2287.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22101.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22115.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22129.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22143.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22157.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22171.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22185.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22199.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22213.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%223.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2217.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2231.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2245.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2259.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2273.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2287.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22101.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22115.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22129.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22143.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22157.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22171.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22185.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22199.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22213.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3C/g%3E%3Crect x=%221.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%23D4B462%22/%3E%3Cpolygon points=%2228.0%2C14.4 30.4%2C20.7 37.1%2C21.0 31.8%2C25.2 33.6%2C31.8 28.0%2C28.0 22.4%2C31.8 24.2%2C25.2 18.9%2C21.0 25.6%2C20.7%22 fill=%22%2310264D%22/%3E%3Crect x=%2257.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%232C4675%22/%3E%3Crect x=%22113.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%232C4675%22/%3E%3Crect x=%22169.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%232C4675%22/%3E%3C/svg%3E");
+      --film-v: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2248%22 height=%22224%22%3E%3Cg transform=%22translate%2848 0%29 rotate%2890%29%22%3E%3Crect width=%22224%22 height=%2248%22 fill=%22%2310264D%22/%3E%3Cg fill=%22%23FFFFFF%22%3E%3Crect x=%223.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2217.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2231.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2245.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2259.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2273.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2287.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22101.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22115.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22129.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22143.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22157.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22171.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22185.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22199.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22213.5%22 y=%224%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%223.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2217.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2231.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2245.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2259.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2273.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%2287.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22101.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22115.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22129.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22143.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22157.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22171.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22185.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22199.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3Crect x=%22213.5%22 y=%2239%22 width=%227%22 height=%225%22 rx=%221.4%22/%3E%3C/g%3E%3Crect x=%221.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%23D4B462%22/%3E%3Cpolygon points=%2218.4%2C24.0 24.7%2C21.6 25.0%2C14.9 29.2%2C20.2 35.8%2C18.4 32.0%2C24.0 35.8%2C29.6 29.2%2C27.8 25.0%2C33.1 24.7%2C26.4%22 fill=%22%2310264D%22/%3E%3Crect x=%2257.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%232C4675%22/%3E%3Crect x=%22113.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%232C4675%22/%3E%3Crect x=%22169.5%22 y=%2212%22 width=%2253%22 height=%2224%22 rx=%221.5%22 fill=%22%232C4675%22/%3E%3C/g%3E%3C/svg%3E");
+      color-scheme: light;
+    }
+    html[data-theme="light"] .brand-logo { padding-left: 0; }
+    .theme-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 10px 8px; padding: 3px; border: 1px solid var(--border); border-radius: 9px; background: var(--field-ro); }
+    .acct-menu .theme-pick button { text-align: center; padding: 4px; min-height: 34px; border-radius: 6px; font-size: 13px; }
+    .acct-menu .theme-pick button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { -webkit-text-size-adjust: 100%; }
     body {
@@ -38,21 +80,22 @@
       min-height: 100vh; display: flex; flex-direction: column;
     }
     button, input, select, textarea { font: inherit; color: inherit; }
-    :focus-visible { outline: 2px solid #8DB8FF; outline-offset: 2px; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
     /* Header with a film-strip rail underneath */
     header {
-      background: linear-gradient(95deg, #070D1B 0%, #111F3A 100%);
+      background: var(--head);
       padding: 14px 24px;
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      position: sticky; top: 0; z-index: 50; margin-bottom: 12px;
+      position: sticky; top: 0; z-index: 50; margin-bottom: 22px;
     }
-    header::after {
-      content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px;
-      background-color: #0C1628; border-bottom: 1px solid var(--border);
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Crect x='7' y='3' width='10' height='6' rx='1.6' fill='%23D4B462' fill-opacity='.5'/%3E%3C/svg%3E");
-      background-repeat: repeat-x;
-    }
+    header::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 22px; background: var(--film) repeat-x 0 0; }
+    /* The film runs while the portal signs in or syncs */
+    @keyframes filmSmall { to { background-position: -144px 0; } }
+    @keyframes filmH { to { background-position: -224px 0; } }
+    @keyframes filmV { to { background-position: 0 -224px; } }
+    .film-run header::after { animation: filmSmall 1s linear infinite; }
+    .film-run .login-rail { animation: filmV 1s linear infinite; }
     .brand { display: flex; align-items: center; gap: 16px; min-width: 0; }
     .brand-logo { background: #ffffff; border-radius: 10px; padding: 5px 10px; display: flex; align-items: center; }
     .brand-logo img { height: 58px; width: auto; display: block; }
@@ -116,31 +159,31 @@
     }
     .branch-card:hover { border-color: var(--accent); }
     .branch-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .branch-code { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--accent); letter-spacing: 0.5px; }
+    .branch-code { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--accent-text); letter-spacing: 0.5px; }
     .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-    .badge-ok { background: rgba(52,211,153,0.14); color: #5EE0B0; }
-    .badge-warn { background: rgba(245,158,66,0.16); color: #FDBA74; }
-    .badge-danger { background: rgba(242,109,109,0.17); color: #FCA5A5; }
-    .badge-info { background: rgba(111,176,255,0.15); color: #8EC3FF; }
+    .badge-ok { background: rgba(52,211,153,0.14); color: var(--ok-t); }
+    .badge-warn { background: rgba(245,158,66,0.16); color: var(--warn-t); }
+    .badge-danger { background: rgba(242,109,109,0.17); color: var(--bad-t); }
+    .badge-info { background: rgba(111,176,255,0.15); color: var(--info-t); }
 
     /* Filters and form controls */
     .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; align-items: center; }
     input, select, textarea {
-      background: #0B1527; color: var(--text); border: 1px solid var(--border-strong);
+      background: var(--field); color: var(--text); border: 1px solid var(--border-strong);
       border-radius: 8px; padding: 8px 12px; font-size: 14px; min-height: 38px;
     }
-    input::placeholder, textarea::placeholder { color: #5D6F90; }
+    input::placeholder, textarea::placeholder { color: var(--placeholder); }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(212,180,98,0.22); }
-    input[readonly] { background: #0D1830; color: var(--muted); }
+    input[readonly] { background: var(--field-ro); color: var(--muted); }
     input[type="checkbox"] { min-height: 0; width: 16px; height: 16px; accent-color: var(--accent); }
-    select option, select optgroup { background: #0B1527; color: var(--text); }
+    select option, select optgroup { background: var(--field); color: var(--text); }
 
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
     .form-group { display: flex; flex-direction: column; gap: 6px; }
     .form-group label { font-size: 13px; font-weight: 500; color: var(--muted); }
     .checklist-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-top: 6px; }
     .check-item {
-      background: #0B1527; border: 1px solid var(--border); padding: 9px 12px; border-radius: 8px;
+      background: var(--field); border: 1px solid var(--border); padding: 9px 12px; border-radius: 8px;
       display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer;
     }
     .check-item:hover { border-color: var(--border-strong); }
@@ -151,9 +194,9 @@
     th { background: var(--surface-2); color: var(--muted); font-weight: 600; font-size: 13px; padding: 11px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
     td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     tbody tr:last-child td { border-bottom: none; }
-    tbody tr:hover td { background: rgba(255,255,255,0.025); }
+    tbody tr:hover td { background: var(--hover); }
     td.empty { text-align: center; color: var(--muted); padding: 28px 12px; }
-    .progress-bar { width: 120px; height: 6px; background: #0B1527; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+    .progress-bar { width: 120px; height: 6px; background: var(--surface-3); border-radius: 999px; overflow: hidden; margin-top: 5px; }
     .progress-fill { height: 100%; border-radius: 999px; }
     tr.row-down td { background: rgba(242,109,109,0.07); }
     tr.row-down td:first-child { box-shadow: inset 3px 0 0 var(--red); }
@@ -161,7 +204,7 @@
 
     /* Banners */
     .down-banner {
-      background: rgba(242,109,109,0.13); border: 1px solid rgba(242,109,109,0.55); color: #FECACA;
+      background: rgba(242,109,109,0.13); border: 1px solid rgba(242,109,109,0.55); color: var(--bad-t);
       border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; font-size: 14px;
       display: none; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
       animation: downPulse 2.6s ease-in-out infinite;
@@ -172,25 +215,25 @@
       border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px;
       display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
     }
-    .tab-alert { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--red); color: #fff; font-size: 12px; font-weight: 700; }
+    .tab-alert { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--red-fill); color: var(--red-ink); font-size: 12px; font-weight: 700; }
 
     /* Dialog, toast, footer */
     .modal-bg { position: fixed; inset: 0; background: rgba(3,8,20,0.8); z-index: 80; display: none; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow: auto; }
     .modal-card { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; padding: 22px; width: min(900px, 100%); animation: modalIn .16s ease-out; }
     @keyframes modalIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-    .fleet-sec { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--accent); letter-spacing: .3px; margin: 18px 0 8px; }
+    .fleet-sec { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--accent-text); letter-spacing: .3px; margin: 18px 0 8px; }
     .toast {
       position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); max-width: min(92vw, 560px); text-align: center;
-      background: var(--green); color: #04261A; padding: 10px 20px; border-radius: 10px; font-weight: 600; font-size: 14px;
-      display: none; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      background: var(--green-fill); color: var(--green-ink); padding: 10px 20px; border-radius: 10px; font-weight: 600; font-size: 14px;
+      display: none; z-index: 100; box-shadow: 0 10px 30px var(--shadow);
     }
-    .toast.err { background: var(--red); color: #2B0707; }
-    .site-footer { margin-top: auto; padding: 18px 20px; text-align: center; font-size: 13px; letter-spacing: 0.5px; color: var(--muted); border-top: 1px solid var(--border); background: #070D1B; }
+    .toast.err { background: var(--red-fill); color: var(--red-ink); }
+    .site-footer { margin-top: auto; padding: 18px 20px; text-align: center; font-size: 13px; letter-spacing: 0.5px; color: var(--muted); border-top: 1px solid var(--border); background: var(--foot); }
 
-    .btn-report { background: var(--red); color: #2B0707; }
-    .btn-report:hover { background: #FF8A8A; }
+    .btn-report { background: var(--red-fill); color: var(--red-ink); }
+    .btn-report:hover { background: var(--red-hover); }
     .sev { display: grid; gap: 8px; }
-    .sev label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: #0B1527; cursor: pointer; font-size: 14px; color: var(--text); }
+    .sev label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--field); cursor: pointer; font-size: 14px; color: var(--text); }
     .sev label small { display: block; color: var(--muted); font-size: 13px; }
     .sev input { min-height: 0; margin-top: 4px; accent-color: var(--accent); }
     .sev label:has(input:checked) { border-color: var(--accent); background: rgba(212,180,98,0.1); }
@@ -200,18 +243,19 @@
     #loginView { display: none; }
     body.signed-out > *:not(#loginView):not(.toast):not(.site-footer):not(script) { display: none !important; }
     /* The logo sits on a white "cinema screen"; a film strip separates it from the form */
-    body.signed-out #loginView { display: grid; grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1.1fr); flex: 1; }
+    body.signed-out #loginView { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1.1fr); flex: 1; }
     .login-screen { background: #fff; color: #10264D; display: grid; place-content: center; justify-items: center; text-align: center; padding: 40px 28px; }
     .login-screen img { width: 209px; height: auto; display: block; }
     .login-screen h1 { font-family: var(--font-display); font-size: 36px; font-weight: 600; line-height: 1.1; margin-top: 22px; }
-    .login-rail { background: #070D1B url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='26'%3E%3Crect x='4' y='7' width='8' height='12' rx='1.8' fill='%23D4B462'/%3E%3C/svg%3E") repeat-y center 0; }
+    .login-rail { background: var(--film-v) repeat-y 0 0; }
     .login-box { width: min(400px, 100% - 48px); place-self: center; padding: 40px 0; }
     @media (max-width: 760px) {
-      body.signed-out #loginView { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 16px 1fr; }
+      body.signed-out #loginView { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 48px 1fr; }
       .login-screen { padding: 30px 20px 24px; }
       .login-screen img { width: 172px; }
       .login-screen h1 { font-size: min(27px, 7.4vw); margin-top: 14px; white-space: nowrap; }
-      .login-rail { background: #070D1B url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='16'%3E%3Crect x='7' y='4' width='12' height='8' rx='1.8' fill='%23D4B462'/%3E%3C/svg%3E") repeat-x center 0; }
+      .login-rail { background: var(--film-h) repeat-x 0 0; }
+      .film-run .login-rail { animation-name: filmH; }
       .login-box { width: 100%; max-width: 460px; align-self: start; padding: 28px 20px 24px; }
       body.signed-out { padding-bottom: 0; }
     }
@@ -226,7 +270,7 @@
     .linkish { background: none; border: none; color: var(--blue); padding: 6px 0; font-weight: 500; text-align: left; }
     .linkish:hover { text-decoration: underline; }
     .acct { position: relative; }
-    .acct-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 75; min-width: 230px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,0.5); }
+    .acct-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 75; min-width: 230px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px var(--shadow); }
     .acct-menu p { padding: 8px 14px; font-size: 13px; color: var(--muted); }
     .acct-menu button { display: block; width: 100%; text-align: left; background: transparent; color: var(--text); padding: 10px 14px; }
     .acct-menu button:hover { background: var(--surface-3); }
@@ -256,25 +300,25 @@
       .header-actions button[onclick*="maintenance"] { display: none; }
       .bottom-nav {
         display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
-        background: rgba(7,13,27,0.97); border-top: 1px solid var(--border-strong);
+        background: var(--bar); border-top: 1px solid var(--border-strong);
         padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); backdrop-filter: blur(8px);
       }
       .bottom-nav button {
         position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 54px;
         background: transparent; color: var(--muted); border: none; border-radius: 10px; padding: 4px 2px; font-size: 11px; font-weight: 600;
       }
-      .bottom-nav button.active { color: var(--accent); }
+      .bottom-nav button.active { color: var(--accent-text); }
       .bottom-nav button.active::before { content: ""; position: absolute; top: -7px; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
       .bottom-nav .bn-main svg { background: var(--accent); color: var(--accent-ink); border-radius: 50%; padding: 4px; width: 30px; height: 30px; }
-      .bottom-nav .bn-main.active { color: var(--accent); }
-      .bn-badge { position: absolute; top: 2px; left: 54%; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--red); color: #fff; font-size: 11px; font-style: normal; font-weight: 700; line-height: 18px; text-align: center; }
+      .bottom-nav .bn-main.active { color: var(--accent-text); }
+      .bn-badge { position: absolute; top: -1px; left: calc(50% + 9px); min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--red-fill); color: var(--red-ink); font-size: 11px; font-style: normal; font-weight: 700; line-height: 18px; text-align: center; }
       .more-menu {
         position: fixed; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 71; min-width: 210px;
-        background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+        background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px var(--shadow);
       }
       .more-menu:not([hidden]) { display: block; }
       .more-menu button { display: block; width: 100%; text-align: left; background: transparent; color: var(--text); padding: 12px 14px; font-size: 15px; }
-      .more-menu button.active { color: var(--accent); }
+      .more-menu button.active { color: var(--accent-text); }
       .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
 
       /* Compact header on phones */
@@ -375,6 +419,9 @@
       <button class="btn-secondary btn-sm" id="acctBtn" aria-haspopup="true" aria-expanded="false" onclick="toggleAcct()"><span id="acctName">Account</span> <span aria-hidden="true">▾</span></button>
       <div class="acct-menu" id="acctMenu" hidden>
         <p id="acctRole"></p>
+        <div class="theme-pick" role="group" aria-label="Theme">
+          <button type="button" data-mode="auto" onclick="setTheme('auto')">Auto</button><button type="button" data-mode="light" onclick="setTheme('light')">Light</button><button type="button" data-mode="dark" onclick="setTheme('dark')">Dark</button>
+        </div>
         <button type="button" data-admin onclick="showLogin('link')">Change system link</button>
         <button type="button" id="acctSwitch" onclick="signOut()">Change cinema</button>
         <button type="button" onclick="signOut()">Sign out</button>
@@ -481,7 +528,7 @@
     <div class="card">
       <div class="section-title">
         <span>Booth service and preventive maintenance</span>
-        <span style="font-size:12px; color:#4ade80;" id="autoSaveIndicator">Draft synced locally</span>
+        <span style="font-size:12px; color:var(--ok-t);" id="autoSaveIndicator">Draft synced locally</span>
       </div>
       <form id="mntForm" onsubmit="submitMaintenance(event)">
         <div class="form-grid" style="margin-bottom:16px;">
@@ -517,7 +564,7 @@
             </select>
           </div>
           <div id="swapPanel" style="display:none;grid-column:1/-1;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.07);border-radius:10px;padding:14px;">
-            <div style="font-weight:600;margin-bottom:10px;color:#fbbf24;">Parts Swapping — exchange equipment between two halls</div>
+            <div style="font-weight:600;margin-bottom:10px;color:var(--warn-t);">Parts Swapping — exchange equipment between two halls</div>
             <div class="form-grid">
               <div class="form-group">
                 <label>What was swapped? *</label>
@@ -830,13 +877,13 @@
           <div class="form-group"><label for="tkName">Your name *</label><input id="tkName" maxlength="80" required autocomplete="name"></div>
           <div class="form-group"><label for="tkPhone">Phone number *</label><input id="tkPhone" type="tel" maxlength="40" required autocomplete="tel"></div>
         </div>
-        <p id="tkErr" role="alert" hidden style="color:#FCA5A5;margin-top:14px;"></p>
+        <p id="tkErr" role="alert" hidden style="color:var(--bad-t);margin-top:14px;"></p>
         <button type="submit" id="tkSend" class="btn-report" style="width:100%;margin-top:16px;">Send report</button>
       </form>
     </div>
     <div id="tkDone" hidden style="text-align:center;padding:18px 4px;">
       <h2 class="section-title" style="justify-content:center;font-size:28px;margin-bottom:4px;">Report sent</h2>
-      <p style="font-size:17px;">Ticket <strong id="tkId" style="color:var(--accent);"></strong></p>
+      <p style="font-size:17px;">Ticket <strong id="tkId" style="color:var(--accent-text);"></strong></p>
       <p id="tkSum" style="color:var(--muted);margin:10px 0 18px;"></p>
       <button class="btn-primary" onclick="closeTicket()">Done</button>
     </div>
@@ -1009,7 +1056,7 @@ async function loadCinemas() {
 }
 function loginMsg(text, bad) {
   const m = document.getElementById("lgMsg");
-  m.textContent = text; m.hidden = !text; m.style.color = bad ? "#FCA5A5" : "var(--muted)";
+  m.textContent = text; m.hidden = !text; m.style.color = bad ? "var(--bad-t)" : "var(--muted)";
 }
 function togglePasswords(on) { document.querySelectorAll("#loginView input[data-pw]").forEach(i => { i.type = on ? "text" : "password"; }); }
 
@@ -1038,14 +1085,15 @@ function enterApp() {
   branchTouched = false;
   switchTab("dashboard");
   initDropdowns(); renderAll(); prefillTech();
-  return syncFromSheet(true);
+  filmRun(true);
+  return syncFromSheet(true).finally(() => filmRun(false));
 }
 async function loginPost(btnId, busy, action, data) {
   const b = document.getElementById(btnId), label = b.textContent;
-  b.disabled = true; b.textContent = busy; loginMsg("");
+  b.disabled = true; b.textContent = busy; loginMsg(""); filmRun(true);
   try { return await apiPost(action, data); }
   catch (e) { return { ok: false, error: "No reply from the server. Check the internet connection and try again." }; }
-  finally { b.disabled = false; b.textContent = label; }
+  finally { b.disabled = false; b.textContent = label; filmRun(false); }
 }
 function signInManager(e) {
   e.preventDefault();
@@ -1336,12 +1384,19 @@ async function syncFromSheet(full) {
   }
 }
 
+// Starts the film strip; stopping waits for the current turn to finish, so it never jumps.
+let filmStop;
+function filmRun(on) {
+  clearTimeout(filmStop);
+  if (on) { if (!document.body.classList.contains("film-run")) { filmRun.t = Date.now(); document.body.classList.add("film-run"); } }
+  else filmStop = setTimeout(() => document.body.classList.remove("film-run"), 1000 - ((Date.now() - filmRun.t) % 1000));
+}
 async function syncNow() {
   if (!API_URL) { showError("Sign in first."); return; }
   const btn = document.getElementById("syncBtn");
-  btn.disabled = true; btn.textContent = "Syncing…";
+  btn.disabled = true; btn.textContent = "Syncing…"; filmRun(true);
   let ok = false;
-  try { ok = await syncFromSheet(true); } finally { btn.disabled = false; btn.textContent = "Sync now"; }
+  try { ok = await syncFromSheet(true); } finally { btn.disabled = false; btn.textContent = "Sync now"; filmRun(false); }
   if (ok) showToast("Synced with Google Sheets");
   else showError("Could not sync. Check your internet connection and try again.");
 }
@@ -1507,7 +1562,7 @@ function renderDashboard() {
       <div>
         ${downScreens.length ? `<strong>⚠ ${downScreens.length} screen${downScreens.length > 1 ? "s are" : " is"} DOWN:</strong> ${names(downScreens)}` : ""}
         ${downScreens.length && attnScreens.length ? "<br>" : ""}
-        ${attnScreens.length ? `<span style="color:#FDBA74;">${attnScreens.length} need${attnScreens.length > 1 ? "" : "s"} attention: ${names(attnScreens)}</span>` : ""}
+        ${attnScreens.length ? `<span style="color:var(--warn-t);">${attnScreens.length} need${attnScreens.length > 1 ? "" : "s"} attention: ${names(attnScreens)}</span>` : ""}
       </div>
       <button class="btn-secondary btn-sm" onclick="showDownScreens()">View in registry</button>`;
   } else {
@@ -1528,7 +1583,7 @@ function renderDashboard() {
         <strong>Details missing:</strong>
         ${[
           missingSerials.length ? `${plural(missingSerials.length, "projector serial")} to enter (${[...new Set(missingSerials.map(x => x.branch))].join(", ")})` : "",
-          missingKdm.length ? `${plural(missingKdm.length, "branch")} without a KDM email (${missingKdm.map(b => b.code).join(", ")})` : ""
+          missingKdm.length ? `${plural(missingKdm.length, "branch", "branches")} without a KDM email (${missingKdm.map(b => b.code).join(", ")})` : ""
         ].filter(Boolean).join(". ")}.
       </div>
       ${missingSerials.length ? `<button class="btn-secondary btn-sm" onclick="filterAuditGaps()">Show missing serials</button>` : `<button class="btn-secondary btn-sm" onclick="switchTab('kdm')">Open KDM export</button>`}
