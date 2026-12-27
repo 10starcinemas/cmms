@@ -46,9 +46,9 @@ function denied_(user, action, d) {
   if (user.role === ROLE_ADMIN) return '';
   const no = 'Your role is not allowed to do this';
   if (user.role !== ROLE_MANAGER) return no;
-  if (['addLog', 'swap', 'addTicket'].indexOf(action) >= 0) return '';
+  if (action === 'addLog' && d.log && d.log.cat === 'Parts Swapping') return no; // swaps are for IT only
+  if (['addLog', 'addTicket'].indexOf(action) >= 0) return '';
   const only = function (allowed) { const k = Object.keys(d.fields || {}); return k.length > 0 && k.every(function (x) { return allowed.indexOf(x) >= 0; }); };
-  if (action === 'updateScreen' && only(['prjSerial', 'srvSerial'])) return ''; // serial numbers on the service form
   if (action === 'editScreen' && only(['status']) && d.fields.status === 'Active') return ''; // Mark Active on Fleet Overview
   return no;
 }
@@ -70,11 +70,11 @@ function same_(a, b) {
 function sessionKey_(role) { return secret_() + (role === ROLE_ADMIN ? '|' + ADMIN_PASSWORD : ''); }
 function verify_(token) {
   const p = String(token || '').split('.');
-  if (p.length !== 3) return null;
+  if (p.length < 3 || p.length > 4) return null; // role.expiry.signature, or role.expiry.branch.signature
   const role = p[0] === 'A' ? ROLE_ADMIN : p[0] === 'M' ? ROLE_MANAGER : '';
   if (!role || (role === ROLE_ADMIN && ADMIN_PASSWORD.length < 8)) return null;
-  if (!same_(p[2], hmac_(p[0] + '.' + p[1], sessionKey_(role)))) return null;
-  return Number(p[1]) > Date.now() ? { role: role } : null;
+  if (!same_(p[p.length - 1], hmac_(p.slice(0, -1).join('.'), sessionKey_(role)))) return null;
+  return Number(p[1]) > Date.now() ? { role: role, branch: p.length === 4 ? decodeURIComponent(p[2]) : '' } : null;
 }
 function login_(d) {
   if (d.role === ROLE_ADMIN) {
@@ -88,10 +88,14 @@ function login_(d) {
     }
     cache.remove('adminFails');
   } else if (d.role !== ROLE_MANAGER) return { ok: false, error: 'Choose a role' };
+  const branch = d.role === ROLE_MANAGER ? String(d.branch || '') : '';
+  if (branch && !branchList_().some(function (b) { return b.code === branch; })) return { ok: false, error: 'This cinema is no longer in the list. Choose again.' };
   const exp = Date.now() + SESSION_HOURS[d.role] * 3600000;
-  const body = (d.role === ROLE_ADMIN ? 'A.' : 'M.') + exp;
-  return { ok: true, token: body + '.' + hmac_(body, sessionKey_(d.role)), exp: exp, role: d.role };
+  const body = (d.role === ROLE_ADMIN ? 'A.' : 'M.') + exp + (branch ? '.' + encodeURIComponent(branch).replace(/\./g, '%2E') : '');
+  return { ok: true, token: body + '.' + hmac_(body, sessionKey_(d.role)), exp: exp, role: d.role, branch: branch };
 }
+// Cinema names for the login page. This is the only data sent before someone signs in.
+function branchList_() { return read_('Branches').map(function (b) { return { code: String(b.code), name: String(b.name) }; }); }
 
 // Everything the signed-in person may see. Cinema Managers do not receive contacts, KDM emails or movements.
 function load_(user) {
@@ -99,6 +103,7 @@ function load_(user) {
   const out = {
     ok: true,
     role: user.role,
+    branch: user.branch,
     branches: read_('Branches').map(function (b) { return admin ? b : { code: b.code, name: b.name, city: b.city, state: b.state, zip: b.zip }; }),
     screens: read_('Screens'),
     logs: read_('Logs').reverse(), // newest first
@@ -108,6 +113,14 @@ function load_(user) {
   if (admin) {
     movementSheet_();
     out.movements = read_('Movements');
+  } else if (user.branch) { // a manager sees the cinema chosen at login
+    const mine = function (x) { return String(x.branch) === user.branch; };
+    out.branches = out.branches.filter(function (b) { return String(b.code) === user.branch; });
+    out.screens = out.screens.filter(mine);
+    out.tickets = out.tickets.filter(mine);
+    const ids = {};
+    out.screens.forEach(function (x) { ids[x.prjId] = true; });
+    out.logs = out.logs.filter(function (l) { return ids[l.prjId] === true; });
   }
   return out;
 }
@@ -133,6 +146,7 @@ function doPost(e) {
     const body = JSON.parse(e.postData.contents);
     const d = body.data || {};
     const action = String(body.action || '');
+    if (action === 'branches') return json_({ ok: true, branches: branchList_() });
     if (action === 'login') { lock = lock_(); return json_(login_(d)); }
     const user = verify_(body.token);
     if (!user) return json_({ ok: false, auth: true, error: 'Please sign in again' });

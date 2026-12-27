@@ -55,7 +55,7 @@ Phone / PC  ->  index.html (GitHub Pages)  ->  Apps Script Web App  ->  Google S
 
 ### 4. Set up each device
 1. Open the portal. The first time, it asks for the **system link**: paste the Apps Script URL. This is needed once per phone or PC.
-2. Choose your role. Only IT Administrator asks for a password.
+2. Cinema Managers choose their cinema and tap **Open my cinema**. IT Administrators tap **IT sign-in** at the bottom and enter the password.
 
 ## Logins and roles
 
@@ -63,11 +63,12 @@ Phone / PC  ->  index.html (GitHub Pages)  ->  Apps Script Web App  ->  Google S
 |---|---|---|
 | 1. Fleet Overview | Yes, including Mark Active and lamp hours | Yes |
 | 2. Registry | View only | View, add and edit |
-| 3. Log Booth Maintenance | Yes, including serial numbers and Parts Swapping | Yes |
+| 3. Log Booth Maintenance | Yes, except Parts Swapping. Serial numbers are view only | Yes |
 | 4. Service History | Yes | Yes |
 | 5. Studio KDM Export | No | Yes |
 | 6. Asset Movement | No | Yes |
 | 7. Tickets | Send and view | Send, view and change status |
+| Cinemas shown | Only the one chosen at login | All |
 | Password | Not needed | Needed |
 | Stays signed in for | 30 days | 12 hours |
 
@@ -75,7 +76,7 @@ The Apps Script checks the role on every request. Managers are never sent KDM em
 
 **Changing the IT password:** edit `ADMIN_PASSWORD` in the Apps Script, save, and deploy a new version. This signs out every IT Administrator.
 
-Five wrong passwords lock new IT sign-ins for 15 minutes. Signing in needs the internet, but a signed-in device keeps working offline. To change role, tap the role name in the header, then **Sign out or change role**.
+Five wrong passwords lock new IT sign-ins for 15 minutes. Signing in needs the internet, but a signed-in device keeps working offline. To change cinema or role, tap the cinema or role name in the header, then **Change cinema** or **Sign out**. Managers can choose any cinema, because there is no password: the choice keeps the screen relevant and is not a lock.
 
 ## Daily use
 
