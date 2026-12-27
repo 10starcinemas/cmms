@@ -458,6 +458,7 @@
 </nav>
 
 <main>
+  <div id="failedBanner" class="alert-banner" role="status" style="display:none;"></div>
   <!-- TAB 1: DASHBOARD -->
   <section id="view-dashboard" class="view active" role="tabpanel">
     <div id="downBanner" class="down-banner"></div>
@@ -1137,9 +1138,9 @@ async function signOut() {
   toggleAcct(false);
   await flushQueue();
   if (!session) return;
-  const n = getQueue().length;
-  if (n && !confirm(`${plural(n, "change")} on this device could not be sent yet and will be lost if you sign out. Sign out anyway?`)) return;
-  setQueue([]);
+  const n = getQueue().length + getFailed().length;
+  if (n && !confirm(`${plural(n, "change")} on this device could not be saved to the sheet and will be lost if you sign out. Sign out anyway?`)) return;
+  setQueue([]); setFailed([]);
   state = { branches: [], screens: [], logs: [], movements: [], tickets: [] };
   [LS_KEY, "10star_cmms_draft"].forEach(k => localStorage.removeItem(k));
   endSession("");
@@ -1309,12 +1310,62 @@ function saveState() {
 // ---------- Google Sheets sync ----------
 function getQueue() { try { return JSON.parse(localStorage.getItem(Q_KEY)) || []; } catch (e) { return []; } }
 function setQueue(q) { localStorage.setItem(Q_KEY, JSON.stringify(q)); }
+// Every change has its own ID, so the Apps Script can tell when the same change is sent twice.
+function newOpId() { return "op-" + Date.now().toString(36) + "-" + Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join(""); }
+function dropOp(opId) { setQueue(getQueue().filter(o => o.opId !== opId)); }
 
-async function apiPost(action, data) {
+// Changes the sheet refused. They are kept here, so they never hold up the changes behind them.
+const FAILED_KEY = "10star_cmms_failed";
+const MAX_TRIES = 5; // for errors that may pass by themselves, such as a busy sheet
+function getFailed() { try { return JSON.parse(localStorage.getItem(FAILED_KEY)) || []; } catch (e) { return []; } }
+function setFailed(f) { localStorage.setItem(FAILED_KEY, JSON.stringify(f)); renderFailed(); }
+function setAside(op, res) {
+  setFailed(getFailed().filter(f => f.op.opId !== op.opId).concat({ op, error: String(res.error || "Unknown error"), partial: !!res.partial }));
+  dropOp(op.opId);
+  showError("A change was not saved. See the message at the top of the page.");
+}
+function opLabel(op) {
+  const d = op.data || {}, hall = id => String(id || "").replace(/^PRJ-/, "");
+  switch (op.action) {
+    case "addLog": return `${(d.log && d.log.cat) || "Maintenance record"} for ${hall(d.prjId)}, ${(d.log && d.log.date) || ""}`;
+    case "swap": return `Swap between ${hall(d.a)} and ${hall(d.b)}`;
+    case "install": return `Unit installed in ${hall(d.prjId)}`;
+    case "move": return `Movement to ${(d.to && d.to.location) || "another place"}`;
+    case "addScreen": return `New screen ${(d.screen && d.screen.hallId) || ""}`;
+    case "updateBranch": return `Branch details for ${d.code}`;
+    case "updateTicket": return `Ticket ${d.id}`;
+    default: return `Details of ${hall(d.prjId)}`;
+  }
+}
+function renderFailed() {
+  const box = document.getElementById("failedBanner"), list = getFailed();
+  box.style.display = list.length && session ? "block" : "none";
+  box.innerHTML = !list.length ? "" : `<strong>${plural(list.length, "change was", "changes were")} not saved to the sheet.</strong>` + list.map(f => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;">
+      <div style="flex:1 1 240px;min-width:0;overflow-wrap:anywhere;">${esc(opLabel(f.op))}<br><span style="font-size:13px;color:var(--muted);">${esc(f.error)}.${f.partial ? " Check the halls and the history before you enter it again." : ""}</span></div>
+      <div style="display:flex;gap:8px;">
+        ${f.partial ? "" : `<button class="btn-primary btn-sm" data-id="${esc(f.op.opId)}" onclick="retryFailed(this.dataset.id)">Try again</button>`}
+        <button class="btn-secondary btn-sm" data-id="${esc(f.op.opId)}" onclick="discardFailed(this.dataset.id)">Remove</button>
+      </div>
+    </div>`).join("");
+}
+function retryFailed(id) {
+  const f = getFailed().find(x => x.op.opId === id);
+  if (!f) return;
+  setQueue(getQueue().concat(Object.assign({}, f.op, { tries: 0, resync: true })));
+  setFailed(getFailed().filter(x => x.op.opId !== id));
+  flushQueue();
+}
+function discardFailed(id) {
+  const f = getFailed().find(x => x.op.opId === id);
+  if (f && confirm(`Remove this unsaved change?\n\n${opLabel(f.op)}`)) setFailed(getFailed().filter(x => x.op.opId !== id));
+}
+
+async function apiPost(action, data, opId) {
   const r = await fetch(API_URL, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ token: session ? session.token : "", action, data })
+    body: JSON.stringify({ token: session ? session.token : "", action, data, opId })
   });
   return r.json();
 }
@@ -1327,7 +1378,7 @@ function legacyToMovement(t) {
 function pushOp(action, data, tempId, opts) {
   if (!API_URL) { setPill("Local only (no sheet linked)", "warn"); return; }
   const q = getQueue();
-  q.push({ action, data, tempIds: [].concat(tempId || []), resync: !!(opts && opts.resync) });
+  q.push({ opId: newOpId(), action, data, tempIds: [].concat(tempId || []), resync: !!(opts && opts.resync) });
   setQueue(q);
   flushQueue();
 }
@@ -1338,14 +1389,24 @@ async function flushQueue() {
   let needResync = false;
   try {
     let q = getQueue();
+    if (q.some(o => !o.opId)) { q.forEach(o => { if (!o.opId) o.opId = newOpId(); }); setQueue(q); } // queued before this version
     while (q.length) {
       const op = q[0];
       let res;
-      try { res = await apiPost(op.action, op.data); }
+      try { res = await apiPost(op.action, op.data, op.opId); }
       catch (e) { setPill("Offline - " + q.length + " change(s) waiting to sync", "warn"); return; }
       if (res.auth) { endSession("Please sign in again. Your unsent changes are kept on this device."); return; }
-      if (res.denied) { q = getQueue(); q.shift(); setQueue(q); needResync = true; showError("A change was not saved. " + res.error + "."); continue; }
-      if (!res.ok) { setPill("Sheet error: " + (res.error || "unknown"), "bad"); return; }
+      if (!res.ok) {
+        // An older Apps Script does not send "retry", but its temporary errors start with "Error:" or "Exception:".
+        const mayPass = !res.denied && !res.partial && (res.retry || /^\w*(Error|Exception)\b/.test(res.error || ""));
+        const tries = (op.tries || 0) + 1;
+        if (mayPass && tries < MAX_TRIES) {
+          setQueue(getQueue().map(o => o.opId === op.opId ? Object.assign(o, { tries }) : o));
+          setPill("Sheet error, will try again: " + res.error, "bad");
+          return;
+        }
+        setAside(op, res); needResync = true; q = getQueue(); continue;
+      }
       const tmpIds = op.tempIds || (op.tempId ? [op.tempId] : []);
       const newIds = res.ids || (res.id ? [res.id] : []);
       if (tmpIds.length && newIds.length) {
@@ -1356,7 +1417,7 @@ async function flushQueue() {
         saveState(); renderLogs();
       }
       if (op.resync) needResync = true;
-      q = getQueue(); q.shift(); setQueue(q); // re-read: new changes may have been queued meanwhile
+      dropOp(op.opId); q = getQueue(); // re-read: new changes may have been queued meanwhile
     }
     setPill("Synced with Google Sheets", "ok");
   } finally { flushing = false; }
@@ -1557,7 +1618,7 @@ function saveLampHours() {
     };
     state.logs.unshift(log);
     s.runtimeHrs = u.h;
-    pushOp("addLog", { log, prjId: s.prjId, runtimeHrs: s.runtimeHrs, status: s.status, prjFw: s.prjFw }, log.id);
+    pushOp("addLog", { log, prjId: s.prjId, runtimeHrs: s.runtimeHrs }, log.id); // not the status: this phone's copy may be old
   });
   saveState();
   closeLampModal();
@@ -1779,11 +1840,17 @@ function onProjectorSelect() {
   document.getElementById("fPrjSerial").value = (!s.prjSerial || s.prjSerial === "MISSING") ? "" : s.prjSerial;
   document.getElementById("fSrvSerial").value = (!s.srvSerial || s.srvSerial === "MISSING") ? "" : s.srvSerial;
   document.getElementById("fHours").value = s.runtimeHrs;
+  setStatusBox(s.status);
 
   applyCategoryUI();
 }
 
 function isSwapCat() { return document.getElementById("fCategory").value === "Parts Swapping"; }
+
+// The status box starts at the hall's current status. Returns the new status only when someone changed it,
+// so an old copy on this phone never overwrites a newer status in the sheet.
+function setStatusBox(status) { const b = document.getElementById("fStatus"); b.value = status; b.dataset.was = b.value; }
+function changedStatus() { const b = document.getElementById("fStatus"); return b.value && b.value !== b.dataset.was ? b.value : undefined; }
 
 function selectedScreen() {
   return state.screens.find(x => x.prjId === document.getElementById("fProjector").value);
@@ -1873,7 +1940,7 @@ function saveDraft() {
     temp: document.getElementById("fTemp").value,
     cost: document.getElementById("fCost").value,
     tech: document.getElementById("fTech").value,
-    status: document.getElementById("fStatus").value,
+    newStatus: changedStatus(),
     fw: document.getElementById("fFirmware").value,
     notes: document.getElementById("fNotes").value,
     prjSerial: document.getElementById("fPrjSerial").value,
@@ -1904,7 +1971,7 @@ function restoreDraft() {
   if (d.temp) document.getElementById("fTemp").value = d.temp;
   if (d.cost !== undefined) document.getElementById("fCost").value = d.cost;
   if (d.tech) document.getElementById("fTech").value = d.tech;
-  if (d.status) document.getElementById("fStatus").value = d.status;
+  if (d.newStatus) document.getElementById("fStatus").value = d.newStatus;
   if (d.fw) document.getElementById("fFirmware").value = d.fw;
   if (d.notes) document.getElementById("fNotes").value = d.notes;
   if (isAdmin() && d.prjSerial !== undefined) document.getElementById("fPrjSerial").value = d.prjSerial;
@@ -1947,14 +2014,14 @@ function submitSwap(a, hoursInput, checked) {
   const tech = document.getElementById("fTech").value;
   const cost = Number(document.getElementById("fCost").value || 0);
   const userNotes = document.getElementById("fNotes").value.trim();
-  const status = document.getElementById("fStatus").value;
+  const status = changedStatus();
 
   a.runtimeHrs = hoursInput;                       // reading taken before the exchange
   const serialFields = applySerialEdits(a);        // serial corrections apply before the exchange
   const A0 = Object.assign({}, a), B0 = Object.assign({}, b);
 
   SWAP_FIELDS[group].forEach(f => { const t = a[f]; a[f] = b[f]; b[f] = t; });
-  a.status = status;
+  if (status) a.status = status;
 
   const summary = group === "lamp"
     ? `Lamp / light source swapped (runtime hours exchanged): ${A0.hallId} ${A0.runtimeHrs} h <-> ${B0.hallId} ${B0.runtimeHrs} h`
@@ -2045,14 +2112,15 @@ function submitMaintenance(e) {
 
   state.logs.unshift(newLog);
   s.runtimeHrs = (cat === "Lamp Replacement") ? 0 : hoursInput;
-  s.status = document.getElementById("fStatus").value;
+  const status = changedStatus();
+  if (status) s.status = status;
   if (fw) s.prjFw = fw;
 
   // Serial numbers: update only when a new, non-empty value was entered
   const serialFields = applySerialEdits(s);
 
   saveState();
-  pushOp("addLog", { log: newLog, prjId: s.prjId, runtimeHrs: s.runtimeHrs, status: s.status, prjFw: s.prjFw }, newLog.id);
+  pushOp("addLog", { log: newLog, prjId: s.prjId, runtimeHrs: s.runtimeHrs, status, prjFw: fw || undefined }, newLog.id);
   if (Object.keys(serialFields).length) pushOp("updateScreen", { prjId: s.prjId, fields: serialFields });
   localStorage.removeItem("10star_cmms_draft");
   renderAll();
@@ -2698,6 +2766,7 @@ function renderAll() {
   renderKdmPreview();
   renderMovements();
   renderTickets();
+  renderFailed();
 }
 
 loadState();

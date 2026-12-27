@@ -9,6 +9,8 @@
  *          editScreen / addScreen (edit or add a row of the Screens tab from the portal),
  *          addTicket / updateTicket (problem reports; the Tickets tab is created on the first report)
  *
+ * The Processed tab (created automatically) remembers which changes were already saved. Do not edit it.
+ *
  * Problem reports are emailed to ALERT_EMAIL. After setting it, run testTicketEmail once from the
  * editor and approve the permission to send email. Do this BEFORE deploying the new version.
  */
@@ -140,6 +142,53 @@ const ACTIONS = {
   updateTicket: function (d) { return updateTicket_(d); }
 };
 
+// ---------- Changes that are sent twice ----------
+// The portal gives every change its own opId. If the reply is lost, the portal sends the change again with the
+// same opId, and gets the first result back instead of doing the change twice (a repeated swap would undo itself).
+const OPS_TAB = 'Processed';
+const OPS_KEEP = 3000; // rows kept in the Processed tab
+let wrote_ = false; // true once this request has started to change the sheet
+
+function opsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(OPS_TAB);
+  if (sh) return sh;
+  sh = ss.insertSheet(OPS_TAB);
+  sh.getRange(1, 1, 1, 4).setValues([['opId', 'at', 'action', 'result']]);
+  sh.setFrozenRows(1);
+  return sh;
+}
+function findOp_(sh, opId) {
+  const n = sh.getLastRow() - 1;
+  const vals = n > 0 ? sh.getRange(2, 1, n, 1).getValues() : [];
+  for (let i = vals.length - 1; i >= 0; i--) if (String(vals[i][0]) === opId) return i + 2;
+  return 0;
+}
+// Runs one change at most once. Call it only while holding the lock.
+function once_(opId, action, d) {
+  if (!/^[\w-]{8,64}$/.test(opId)) return ACTIONS[action](d); // a page from before this version
+  const sh = opsSheet_();
+  const seen = findOp_(sh, opId);
+  if (seen) {
+    const saved = String(sh.getRange(seen, 4).getValue());
+    if (saved) return Object.assign(JSON.parse(saved), { repeated: true });
+    return { ok: false, partial: true, error: 'This change stopped halfway and may be partly saved' };
+  }
+  if (sh.getLastRow() > OPS_KEEP) sh.deleteRows(2, 1000);
+  const row = sh.getLastRow() + 1;
+  sh.getRange(row, 1, 1, 4).setNumberFormat('@').setValues([[opId, now_(), action, '']]);
+  SpreadsheetApp.flush();
+  let res;
+  try { res = ACTIONS[action](d); }
+  catch (err) {
+    if (!wrote_) { sh.deleteRow(row); throw err; } // nothing was changed, so it is safe to send again
+    return { ok: false, partial: true, error: String(err) };
+  }
+  if (res.ok) sh.getRange(row, 4).setValue(JSON.stringify(res));
+  else sh.deleteRow(row); // refused: it may be sent again after the cause is fixed
+  return res;
+}
+
 function doPost(e) {
   let lock = null;
   try {
@@ -155,9 +204,9 @@ function doPost(e) {
     const no = denied_(user, action, d);
     if (no) return json_({ ok: false, denied: true, error: no });
     lock = lock_();
-    return json_(ACTIONS[action](d));
+    return json_(once_(String(body.opId || ''), action, d));
   } catch (err) {
-    return json_({ ok: false, error: String(err) });
+    return json_({ ok: false, retry: true, error: String(err) });
   } finally {
     if (lock) lock.releaseLock();
   }
@@ -183,6 +232,7 @@ function appendLog_(l) {
     loggedAt: Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd HH:mm:ss')
   };
   const row = headers.map(function (h) { return rec[h] === undefined ? '' : rec[h]; });
+  wrote_ = true;
   sh.getRange(sh.getLastRow() + 1, 1, 1, headers.length).setNumberFormat('@').setValues([row]);
   const last = sh.getLastRow();
   ['hours', 'cost'].forEach(function (h) {
@@ -225,6 +275,7 @@ function swap_(d) {
   if (d.statusA && col('status') >= 0) values[ra][col('status')] = d.statusA;
 
   const cols = fields.concat(['runtimeHrs', 'status']).filter(function (f, i, arr) { return arr.indexOf(f) === i; });
+  wrote_ = true;
   [ra, rb].forEach(function (r) {
     cols.forEach(function (f) {
       const c = col(f);
@@ -322,6 +373,7 @@ function appendMovement_(m, shArg) {
     loggedAt: Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd HH:mm:ss')
   };
   const row = headers.map(function (h) { return rec[h] === undefined || rec[h] === null ? '' : rec[h]; });
+  wrote_ = true;
   sh.getRange(sh.getLastRow() + 1, 1, 1, headers.length).setNumberFormat('@').setValues([row]);
   return rec.id;
 }
@@ -346,6 +398,7 @@ function setCell_(f, field, value) {
 // Serial numbers, firmware, dates and notes are always stored as text so Sheets never turns them into numbers or dates.
 function writeCell_(sh, row, col, field, value) {
   const range = sh.getRange(row, col);
+  wrote_ = true;
   if (TEXT_FIELDS.indexOf(field) >= 0) range.setNumberFormat('@').setValue(String(value));
   else range.setValue(value);
 }
@@ -397,6 +450,7 @@ function addScreen_(d) {
   const rec = Object.assign({ status: 'Active', notes: '', installDate: '', ratio: 'Scope', runtimeHrs: 0, seats: 0 }, x,
     { branch: x.branch, screenNum: n, hallId: hallId, prjId: prjId, srvId: 'SRV-' + hallId });
   const row = headers.map(function (h) { return rec[h] === undefined || rec[h] === null ? '' : rec[h]; });
+  wrote_ = true;
   const last = sh.getLastRow() + 1;
   sh.getRange(last, 1, 1, headers.length).setNumberFormat('@').setValues([row]);
   NUM_FIELDS.forEach(function (h) {
@@ -451,6 +505,7 @@ function move_(d) {
     toBranch: (d.to || {}).branch, toLocation: (d.to || {}).location,
     moveType: 'Move / Transfer', reason: d.reason, tech: d.tech, notes: d.notes
   };
+  if (!m.toLocation) return { ok: false, error: 'Destination is required' };
   if (d.fromPrjId) {
     const f = findScreenRow_(d.fromPrjId);
     if (!f) return { ok: false, error: 'prjId not found: ' + d.fromPrjId };
@@ -459,7 +514,6 @@ function move_(d) {
     m.fromBranch = cell_(f, 'branch'); m.fromLocation = cell_(f, 'hallId');
     if (d.markDown) setCell_(f, 'status', 'Down / Awaiting Parts');
   }
-  if (!m.toLocation) return { ok: false, error: 'Destination is required' };
   return { ok: true, id: appendMovement_(m) };
 }
 

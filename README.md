@@ -120,6 +120,9 @@ Use it to track where each projector and media server has been. Pick a movement 
 
 - **Update delay:** a change from one branch can take up to 60 seconds to show on another. Press **Sync now** to refresh immediately.
 - **Same item, same moment:** if two people edit the same projector at nearly the same time, the later edit wins. Log rows are always kept.
+- **Changes are saved once.** If the connection drops and the portal sends a change again, the script recognises it and does not repeat it. It uses the `Processed` tab, which it creates by itself. Do not edit that tab.
+- **Changes that can not be saved** are listed at the top of the page with the reason, and **Try again** and **Remove** buttons. They do not hold up other changes.
+- **Hall status:** saving lamp hours never changes the status. In Log Booth Maintenance the status box starts at the hall's current status and is saved only if you change it. After repairing a down hall, choose *Active*.
 - **Parts Swapping** (maintenance form) moves the equipment details between the two halls in the `Screens` tab, adds a log row for each hall, and adds two rows to the `Movements` tab (projector and server swaps). Each hall keeps its own seats, branch and notes.
 - **Runtime hours and lamp ratings** came from the original portal file, not from the May 2026 server details Excel.
 - **Backups:** make a copy of the Google Sheet now and then. Use **File > Version history** to undo mistakes.
@@ -138,7 +141,7 @@ Use it to track where each projector and media server has been. Pick a movement 
 | `The Apps Script has not been updated for this login yet` | Paste the new script and deploy a **new version**. |
 | `Too many wrong passwords` | Wait 15 minutes, then try again. |
 | `Set ADMIN_PASSWORD in the Apps Script first` | `ADMIN_PASSWORD` is empty or too short. Set it and deploy a new version. |
-| `Sheet error: Missing sheet tab` | A tab was renamed or deleted. Restore the names `Branches`, `Screens`, `Logs` (the `Movements` tab is created automatically if it is missing). |
+| `Missing sheet tab` | A tab was renamed or deleted. Restore the names `Branches`, `Screens`, `Logs` (the `Movements` tab is created automatically if it is missing). |
 | `Sheet is empty - import the xlsx first` | The `Screens` tab has no rows. Re-import the data. |
 | `Offline - N change(s) waiting to sync` | No internet. Entries are saved on the device and send when it reconnects. |
 | Page works but changes do not reach the sheet | After editing the script, deploy a **new version** of the web app. |
