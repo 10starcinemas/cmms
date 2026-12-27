@@ -1243,8 +1243,8 @@ function setTicketStatus(id, status) {
 }
 
 // Cinemas with a photo in the images folder, named by branch code (for example images/BKT.webp).
-const BRANCH_PHOTOS = ["BKT", "BLS", "BTJ"];
-const PHOTO_VERSION = 2; // raise this after replacing a photo, so browsers fetch the new one
+const BRANCH_PHOTOS = ["BKT", "BLS", "BTJ", "1ACC", "PLB", "BSI"];
+const PHOTO_VERSION = 3; // raise this after replacing a photo, so browsers fetch the new one
 const PM_CATEGORY = "Preventive (Routine PM)";
 const PM_INTERVAL_DAYS = 90;
 function dayNum(str) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(str || "")); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : null; }
