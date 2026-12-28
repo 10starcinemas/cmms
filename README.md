@@ -91,7 +91,7 @@ Five wrong passwords lock new IT sign-ins for 15 minutes. Signing in needs the i
 | Log Booth Maintenance | Form for service records. The checklist starts empty: tick only the work that was done. For a *Lamp Replacement*, enter the hours of the old lamp; the hall is then reset to 0 |
 | Parts Swapping (category in the form, IT only) | Exchange a projector, media server or lamp hours between two halls. The registry updates for both halls automatically |
 | Service History | All submitted records, with CSV download |
-| Studio KDM Export | Download a branch KDM sheet as a PDF with the details studios ask for (TCN form). **Edit cinema details** changes the KDM email, contact, address and TCN. Missing details are listed before the download and left blank in the file |
+| Studio KDM Export | Download a branch KDM sheet as a PDF with the details studios ask for (TCN form). **Edit cinema details** changes the KDM email, contact, address and TCN, and the details that are the same in every hall (audio, HFR, 3D, screen type, D-BOX, masking, ratio, install date, owner). Missing details are listed before the download and left blank in the file |
 | Asset Movement | Record and list every projector / media server movement between halls, branches, storage and vendors (see below) |
 
 ## Editing the fleet
@@ -141,7 +141,7 @@ Use it to track where each projector and media server has been. Pick a movement 
 
 ## Version numbers
 
-The bottom of the portal shows both versions, for example `Portal v2.8.0 | Script v12`.
+The bottom of the portal shows both versions, for example `Portal v2.9.0 | Script v12`.
 
 - **Portal** (`PORTAL_VERSION` in `index.html`) has three numbers. Raise the first for a big change (3.0.0), the second for a new feature (2.6.0) and the third for a small fix (2.5.1).
 - **Script** (`SCRIPT_VERSION` in the `.gs` file) is the version number Google shows in **Deploy > Manage deployments**. Set it before deploying. Versions up to 10 do not report a number, so the portal shows `Script v10 or earlier`.
@@ -150,6 +150,7 @@ The bottom of the portal shows both versions, for example `Portal v2.8.0 | Scrip
 
 | Portal | Date | Changes |
 |--------|------|---------|
+| 2.9.0 | 2026-12-28 | **Edit cinema details** also fills in the hall details for the KDM sheet, for all halls at once |
 | 2.8.0 | 2026-12-28 | KDM sheet has all the details of the studio TCN form; cinema details can be edited; "Pending" install dates count as missing; a note of what was done on solved tickets; needs Script v12 for the new fields |
 | 2.7.0 | 2026-12-28 | KDM sheet is a PDF instead of a CSV; a ratio that is still "Pending" is listed as missing |
 | 2.6.0 | 2026-12-28 | Opens without internet, home screen icon; an unfinished problem report is kept; warning when the hall already has an open ticket |

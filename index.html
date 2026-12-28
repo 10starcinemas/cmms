@@ -232,6 +232,8 @@
     }
     .tab-alert { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--red-fill); color: var(--red-ink); font-size: 12px; font-weight: 700; }
 
+    .bh-mixed { font-size: 12px; color: var(--warn-t); }
+    .bh-mixed[hidden] { display: none; }
     .tk-fix { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: rgba(31,157,99,.12); font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; text-align: left; }
     .tk-note { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; margin-bottom: 14px; }
     .tk-dup { border-color: var(--warn-t); color: var(--warn-t); margin-bottom: 0; }
@@ -941,6 +943,7 @@
   <div class="modal-card" style="max-width:720px;" role="dialog" aria-modal="true" aria-labelledby="branchEditTitle">
     <div class="section-title"><span id="branchEditTitle">Cinema details</span><button class="btn-secondary btn-sm" type="button" onclick="closeBranchEdit()">Close</button></div>
     <form onsubmit="saveBranch(event)">
+      <div class="fleet-sec" style="margin-top:0;">Cinema</div>
       <div class="form-grid">
         <div class="form-group"><label for="brKdm">KDM delivery email</label><input type="email" id="brKdm" maxlength="120" /></div>
         <div class="form-group"><label for="brContact">Contact name</label><input type="text" id="brContact" maxlength="80" /></div>
@@ -952,6 +955,21 @@
         <div class="form-group tcn-col" style="grid-column:1/-1;"><label for="brAddress">Street address</label><input type="text" id="brAddress" maxlength="200" /></div>
         <div class="form-group tcn-col" style="grid-column:1/-1;"><label for="brNotes">Notes for the studio</label><textarea id="brNotes" rows="2" maxlength="500"></textarea></div>
       </div>
+      <div class="fleet-sec">Hall details</div>
+      <p id="brHallHint" style="font-size:13px;color:var(--muted);margin-bottom:10px;"></p>
+      <div class="form-grid">
+        <div class="form-group kdm-col"><label for="bh_audio">Audio</label><select id="bh_audio"><option value="">Not known yet</option><option>5.1</option><option>7.1</option><option>Dolby Atmos</option><option>DTS:X</option><option>Auro</option></select></div>
+        <div class="form-group kdm-col"><label for="bh_hfr">HFR (high frame rate)</label><select id="bh_hfr"><option value="">Not known yet</option><option>Yes</option><option>No</option></select></div>
+        <div class="form-group tcn-col"><label for="bh_threeD">3D type</label><select id="bh_threeD"><option value="">Not known yet</option><option>None</option><option>RealD</option><option>Dolby 3D</option><option>XPAND</option><option>MasterImage</option></select></div>
+        <div class="form-group tcn-col"><label for="bh_bright3D">3D brightness</label><select id="bh_bright3D"><option value="">None or not known</option><option>4.0 fL</option><option>6.0 fL</option></select></div>
+        <div class="form-group tcn-col"><label for="bh_screenType">Screen type</label><select id="bh_screenType"><option value="">Not known yet</option><option>Regular</option><option>Premium Large</option><option>IMAX</option></select></div>
+        <div class="form-group tcn-col"><label for="bh_dbox">D-BOX seats</label><select id="bh_dbox"><option value="">Not known yet</option><option>No</option><option>Yes</option></select></div>
+        <div class="form-group tcn-col"><label for="bh_masking">Screen masking</label><select id="bh_masking"><option value="">Not known yet</option><option>None</option><option>Top</option><option>Side</option><option>Top and side</option></select></div>
+        <div class="form-group "><label for="bh_ratio">Aspect ratio</label><select id="bh_ratio"><option value="">Not known yet</option><option>Scope</option><option>Flat</option></select></div>
+        <div class="form-group"><label for="bh_installDate">Install date</label><input type="date" id="bh_installDate" /><small id="bh_installDate_m" class="bh-mixed">Different per hall</small></div>
+        <div class="form-group tcn-col"><label for="bh_owner">Integrator / screen owner</label><input type="text" id="bh_owner" maxlength="80" placeholder="Cine Technica" /><small id="bh_owner_m" class="bh-mixed">Different per hall</small></div>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-top:12px;">Serial numbers, seats, software and firmware belong to one hall. Use Edit details on that hall.</p>
       <div style="display:flex;gap:10px;margin-top:16px;"><button type="submit" class="btn-primary">Save</button><button type="button" class="btn-secondary" onclick="closeBranchEdit()">Cancel</button></div>
     </form>
   </div>
@@ -1081,7 +1099,7 @@ function labelCells(bodyId) {
 // ---------- Version ----------
 // Raise this with every change to this page and add a line to "Version history" in README.md.
 // Big change: 3.0.0. New feature: 2.6.0. Small fix: 2.5.1.
-const PORTAL_VERSION = "2.8.0";
+const PORTAL_VERSION = "2.9.0";
 // The Apps Script reports its own number (SCRIPT_VERSION in the .gs file) when the data loads.
 function showVersion(script) {
   document.getElementById("versionLine").textContent = `Portal v${PORTAL_VERSION}` +
@@ -2398,7 +2416,7 @@ function renderKdmPreview() {
 
   const gaps = kdmGaps(halls), miss = t => `<span class="badge badge-warn">${t}</span>`;
   document.getElementById("kdmGaps").innerHTML = !kdmColumns() ? "Audio and HFR can be filled in after the new Apps Script is deployed and you sign in again."
-    : (gaps.length ? `<strong>Missing details.</strong> ${gaps.map(esc).join(". ")}. Click Edit details on a hall to fill them in.` : "") + (tcnColumns() ? "" : " 3D type, screen type, masking and other studio details can be filled in after Apps Script v12 is deployed and you sign in again.");
+    : (gaps.length ? `<strong>Missing details.</strong> ${gaps.map(esc).join(". ")}. Fill them in with Edit cinema details, or Edit details for one hall.` : "") + (tcnColumns() ? "" : " 3D type, screen type, masking and other studio details can be filled in after Apps Script v12 is deployed and you sign in again.");
   document.getElementById("kdmPreviewBody").innerHTML = halls.map(s => `
     <tr>
       <td>Screen ${esc(s.screenNum)}</td>
@@ -2544,13 +2562,32 @@ function triggerDownload(content, filename) {
 
 // Cinema details for the KDM sheet. Fields marked tcn need the newest Apps Script.
 const BRANCH_MAP = { kdmEmail: "brKdm", contact: "brContact", phone: "brPhone", email: "brEmail", address: "brAddress", zip: "brZip", country: "brCountry", tcn: "brTcn", kdmNotes: "brNotes" };
-let branchEditing = "";
+const BRANCH_HALL = ["audio", "hfr", "threeD", "bright3D", "screenType", "dbox", "masking", "ratio", "installDate", "owner"]; // one answer for every hall
+const MIXED = "Different per hall";
+let branchEditing = "", branchHallWas = {};
 function openBranchEdit() {
   const b = state.branches.find(x => x.code === document.getElementById("kdmBranchSelect").value);
   if (!b) { showError("Choose a branch first."); return; }
   branchEditing = b.code;
   document.getElementById("branchEditTitle").textContent = `Cinema details: ${b.name}`;
   document.querySelectorAll("#branchModal .tcn-col").forEach(n => { n.style.display = tcnColumns() ? "" : "none"; });
+  document.querySelectorAll("#branchModal .kdm-col").forEach(n => { n.style.display = kdmColumns() ? "" : "none"; });
+  const halls = state.screens.filter(x => x.branch === b.code);
+  document.getElementById("brHallHint").textContent = halls.length ? `A change here is saved for all ${plural(halls.length, "hall")}. "${MIXED}" stays as it is unless you choose something else.` : "This cinema has no halls yet.";
+  branchHallWas = {};
+  BRANCH_HALL.forEach(k => {
+    const box = document.getElementById("bh_" + k), vals = [...new Set(halls.map(x => notFilled(x[k]) ? "" : String(x[k])))], mixed = vals.length > 1;
+    if (box.tagName === "SELECT") {
+      box.querySelectorAll("[data-extra]").forEach(o => o.remove());
+      const v = mixed ? MIXED : vals[0] || "";
+      if (![...box.options].some(o => o.value === v)) { const o = new Option(v, v); o.dataset.extra = "1"; box.add(o, 0); }
+      box.value = v;
+    } else {
+      box.value = mixed ? "" : k === "installDate" ? (vals[0] || "").slice(0, 10) : vals[0] || "";
+      document.getElementById(`bh_${k}_m`).hidden = !mixed;
+    }
+    branchHallWas[k] = box.value;
+  });
   Object.keys(BRANCH_MAP).forEach(k => { const v = b[k] === undefined || b[k] === null ? "" : String(b[k]); document.getElementById(BRANCH_MAP[k]).value = v.trim() === "-" ? "" : v; });
   modalOpener = document.activeElement; document.getElementById("branchModal").style.display = "flex";
   setTimeout(() => document.getElementById("brKdm").focus(), 30);
@@ -2569,12 +2606,22 @@ function saveBranch(e) {
     const v = val(BRANCH_MAP[k]).trim(), was = b[k] === undefined || b[k] === null || String(b[k]).trim() === "-" ? "" : String(b[k]);
     if (v !== was) f[k] = v;
   });
-  if (!Object.keys(f).length) { closeBranchEdit(); showToast("No changes"); return; }
+  const hall = {};
+  BRANCH_HALL.forEach(k => { const v = val("bh_" + k).trim(); if (v !== branchHallWas[k] && v !== MIXED) hall[k] = v; });
+  const jobs = [];
+  state.screens.filter(x => x.branch === b.code).forEach(x => {
+    const c = {};
+    Object.keys(hall).forEach(k => { if (x[k] !== undefined && String(x[k]) !== hall[k]) c[k] = hall[k]; });
+    if (Object.keys(c).length) jobs.push([x, c]);
+  });
+  if (!Object.keys(f).length && !jobs.length) { closeBranchEdit(); showToast("No changes"); return; }
   Object.assign(b, f);
+  jobs.forEach(([x, c]) => Object.assign(x, c));
   saveState();
-  pushOp("updateBranch", { code: b.code, fields: f });
+  if (Object.keys(f).length) pushOp("updateBranch", { code: b.code, fields: f });
+  jobs.forEach(([x, c]) => pushOp("editScreen", { prjId: x.prjId, fields: c }));
   closeBranchEdit(); renderAll();
-  showToast(`Saved ${b.code} details`);
+  showToast(`Saved ${b.code} details` + (jobs.length ? ` and ${plural(jobs.length, "hall")}` : ""));
 }
 
 function openBranchInRegistry(code) {
