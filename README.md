@@ -28,6 +28,7 @@ Phone / PC  ->  index.html (GitHub Pages)  ->  Apps Script Web App  ->  Google S
 | `index.html` | The portal (upload this to GitHub). Renamed from `CMMS_GitHubPages.html`. |
 | `sw.js` | Keeps a copy of the page on the device, so the portal opens without internet. It does not need changing with each version. |
 | `manifest.webmanifest`, `icons/` | Name and icon for the phone's home screen. |
+| `lib/` | jsPDF and jsPDF-AutoTable (MIT licence), used to make the KDM sheet PDF on the device. |
 | `images/` | Cinema photos for the branch cards. |
 | `Code_GitHubPages_API.gs` | Apps Script code that connects the page to the sheet. Paste into Apps Script, then deploy a new version. |
 | `10Star_CMMS_Database.xlsx` | Starting data. Import into Google Sheets. Keep it off GitHub. |
@@ -90,7 +91,7 @@ Five wrong passwords lock new IT sign-ins for 15 minutes. Signing in needs the i
 | Log Booth Maintenance | Form for service records. The checklist starts empty: tick only the work that was done. For a *Lamp Replacement*, enter the hours of the old lamp; the hall is then reset to 0 |
 | Parts Swapping (category in the form, IT only) | Exchange a projector, media server or lamp hours between two halls. The registry updates for both halls automatically |
 | Service History | All submitted records, with CSV download |
-| Studio KDM Export | Download a branch KDM sheet and update the branch KDM email. Missing details are listed before the download and left blank in the file |
+| Studio KDM Export | Download a branch KDM sheet as a PDF and update the branch KDM email. Missing details are listed before the download and left blank in the file |
 | Asset Movement | Record and list every projector / media server movement between halls, branches, storage and vendors (see below) |
 
 ## Editing the fleet
@@ -149,6 +150,7 @@ The bottom of the portal shows both versions, for example `Portal v2.5.0 | Scrip
 
 | Portal | Date | Changes |
 |--------|------|---------|
+| 2.7.0 | 2026-12-28 | KDM sheet is a PDF instead of a CSV; a ratio that is still "Pending" is listed as missing |
 | 2.6.0 | 2026-12-28 | Opens without internet, home screen icon; an unfinished problem report is kept; warning when the hall already has an open ticket |
 | 2.5.1 | 2026-12-28 | Aspect ratio and Audio in Edit details are now dropdowns that always show every choice; audio and HFR are shown in the registry; shorter labels and level boxes on the service form |
 | 2.5.0 | 2026-12-28 | Checks on hours, dates and checklist; open tickets and late or missing PM on the cards; real audio and HFR in the KDM sheet; version numbers |

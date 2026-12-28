@@ -704,11 +704,11 @@
         <span>1-Click Studio TCN / KDM Technical Sheet Generator</span>
       </div>
       <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
-        Export live projector &amp; IMB/IMS serial numbers for any branch in distributor-ready CSV format, or update missing KDM delivery emails below.
+        Export live projector &amp; IMB/IMS serial numbers for any branch as a distributor-ready PDF, or update missing KDM delivery emails below.
       </p>
       <div class="filters">
         <select id="kdmBranchSelect" onchange="renderKdmPreview()"></select>
-        <button class="btn-primary" onclick="downloadBranchKdmCSV()">Download KDM sheet (CSV)</button>
+        <button class="btn-primary" onclick="downloadBranchKdmPDF()">Download KDM sheet (PDF)</button>
         <button class="btn-secondary" onclick="editBranchKdmEmail()">Update KDM email</button>
       </div>
       <div id="kdmBranchMeta" style="font-size:13px; margin-bottom:12px; color:var(--blue);"></div>
@@ -1034,7 +1034,7 @@ function labelCells(bodyId) {
 // ---------- Version ----------
 // Raise this with every change to this page and add a line to "Version history" in README.md.
 // Big change: 3.0.0. New feature: 2.6.0. Small fix: 2.5.1.
-const PORTAL_VERSION = "2.6.0";
+const PORTAL_VERSION = "2.7.0";
 // The Apps Script reports its own number (SCRIPT_VERSION in the .gs file) when the data loads.
 function showVersion(script) {
   document.getElementById("versionLine").textContent = `Portal v${PORTAL_VERSION}` +
@@ -1590,6 +1590,7 @@ function switchTab(tab) {
   document.querySelectorAll(".tab-btn").forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById(`view-${tab}`).classList.add("active");
+  if (tab === "kdm") loadPdf().catch(() => {}); // ready before the click, and kept for use without internet
   if (window.scrollTo) { try { window.scrollTo({ top: 0 }); } catch (e) {} }
 }
 
@@ -2312,7 +2313,7 @@ function renderKdmPreview() {
       <td>${esc(s.srvFw)}</td>
       <td>${esc(s.prjMake)} ${esc(s.prjModel)}</td>
       <td>${noSerial(s.prjSerial) ? miss("Missing") : esc(s.prjSerial)}</td>
-      <td>${esc(s.seats)} seats, ${esc(s.ratio)}<br>${s.audio ? "Audio " + esc(s.audio) : miss("Audio not set")} ${s.hfr ? "HFR " + esc(s.hfr) : miss("HFR not set")}</td>
+      <td>${esc(s.seats)} seats, ${noRatio(s.ratio) ? miss("Ratio not set") : esc(s.ratio)}<br>${s.audio ? "Audio " + esc(s.audio) : miss("Audio not set")} ${s.hfr ? "HFR " + esc(s.hfr) : miss("HFR not set")}</td>
       <td class="act"><button class="btn-secondary btn-sm" data-p="${esc(s.prjId)}" onclick="openFleetEdit(this.dataset.p, kdmColumns() ? 'flAudio' : 'flSrvSerial')">Edit details</button></td>
     </tr>
   `).join("");
@@ -2320,33 +2321,96 @@ function renderKdmPreview() {
 }
 
 const noSerial = v => !String(v || "").trim() || /^missing$/i.test(String(v).trim());
+const noRatio = v => !String(v || "").trim() || /^pending$/i.test(String(v).trim());
 // What a studio needs but the registry does not have yet, one line per hall.
 function kdmGaps(halls) {
   return halls.map(s => {
     const g = [];
     if (noSerial(s.srvSerial)) g.push("server serial");
     if (noSerial(s.prjSerial)) g.push("projector serial");
+    if (noRatio(s.ratio)) g.push("aspect ratio");
     if (!s.audio) g.push("audio");
     if (!s.hfr) g.push("HFR");
     return g.length ? `${s.hallId}: ${g.join(", ")}` : "";
   }).filter(Boolean);
 }
 
-function downloadBranchKdmCSV() {
+// The PDF is made on this device. The two library files are loaded the first time the KDM section is opened.
+const PDF_LIBS = ["lib/jspdf-4.2.1.min.js", "lib/jspdf-autotable-5.0.9.min.js"];
+let pdfLoading = null;
+function loadPdf() {
+  if (!pdfLoading) {
+    pdfLoading = PDF_LIBS.reduce((p, src) => p.then(() => new Promise((ok, bad) => {
+      const t = document.createElement("script");
+      t.src = src; t.onload = ok; t.onerror = () => { t.remove(); bad(new Error("not loaded")); };
+      document.head.appendChild(t);
+    })), Promise.resolve());
+    pdfLoading = pdfLoading.then(() => { if (!window.jspdf || !jspdf.jsPDF.API.autoTable) throw new Error("wrong file"); }); // for example a Wi-Fi login page
+    pdfLoading.catch(() => { pdfLoading = null; }); // so the next click tries again
+  }
+  return pdfLoading;
+}
+// The PDF's built-in font has Western letters only. Other signs are changed to the nearest plain one.
+const pdfText = v => String(v === undefined || v === null ? "" : v).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2010-\u2015]/g, "-").replace(/\u2026/g, "...")
+  .normalize("NFC").replace(/[^\x20-\x7E\u00A0-\u00FF\n]/g, c => c.normalize("NFD").replace(/[^\x20-\x7E]/g, "") || "?");
+
+async function downloadBranchKdmPDF() {
   const code = document.getElementById("kdmBranchSelect").value;
   const b = state.branches.find(x => x.code === code);
   if (!b) { showError("Choose a branch first."); return; }
   const halls = state.screens.filter(s => s.branch === code);
+  if (!halls.length) { showError("This branch has no halls yet."); return; }
   const gaps = kdmGaps(halls);
   if (!b.kdmEmail) gaps.unshift("KDM delivery email");
   if (gaps.length && !confirm(`These details are missing. They will be left blank in the file:\n\n- ${gaps.join("\n- ")}\n\nOK: download anyway. Cancel: go back and fill them in.`)) return;
-  let csv = csvRow(["Theatre Name", b.name]) + csvRow(["Circuit Code", b.code]) + csvRow(["City", b.city]) + csvRow(["State", b.state]) +
-    csvRow(["Branch Email", b.email]) + csvRow(["KDM Email", b.kdmEmail]) + "\n";
-  csv += csvRow(["Screen Number", "Server Make", "Server Model", "Server Serial", "Server Firmware", "Projector Make", "Projector Model", "Projector Serial", "Projector Firmware", "Audio Type", "Seat Count", "Aspect Ratio", "Integrator", "HFR Capable"]);
-  halls.forEach(s => {
-    csv += csvRow([s.screenNum, s.srvMake, s.srvModel, noSerial(s.srvSerial) ? "" : s.srvSerial, s.srvFw, s.prjMake, s.prjModel, noSerial(s.prjSerial) ? "" : s.prjSerial, s.prjFw, s.audio, s.seats, s.ratio, "Cine Technica", s.hfr]);
+  try { await loadPdf(); } catch (e) { showError("The PDF maker could not be loaded. Check the internet connection and try again."); return; }
+
+  const doc = new jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 12;
+  const navy = [10, 22, 48], grey = [82, 96, 125], gold = [208, 178, 92];
+  doc.setProperties({ title: pdfText(`KDM Technical Sheet - ${b.name}`), author: "10STAR CINEMAS SDN. BHD.", subject: "Server and projector details for KDM delivery" });
+  const logo = document.querySelector(".brand-logo img");
+  const top = () => {
+    try { doc.addImage(logo, "PNG", M, 8, 34, 34 * logo.naturalHeight / logo.naturalWidth, "logo"); } catch (e) {}
+    doc.setFont("helvetica", "bold").setFontSize(17).setTextColor(...navy).text("KDM Technical Sheet", M + 40, 16);
+    doc.setFont("helvetica", "normal").setFontSize(11).setTextColor(...grey).text(pdfText(b.name), M + 40, 22.5);
+    doc.setFontSize(9).text(`Date: ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`, W - M, 16, { align: "right" });
+    doc.setDrawColor(...gold).setLineWidth(0.7).line(M, 29, W - M, 29);
+  };
+  top();
+  const info = [["Theatre name", b.name], ["Circuit code", b.code], ["City / State", [b.city, b.state].filter(Boolean).join(", ")],
+    ["KDM delivery email", b.kdmEmail], ["Branch email", b.email], ["Integrator", "Cine Technica"]];
+  doc.autoTable({
+    startY: 32, margin: { left: M, right: M }, theme: "plain",
+    body: [0, 1].map(r => info.slice(r * 3, r * 3 + 3).map(([k, v]) => ({ content: `${k}\n${pdfText(v)}`, k, v: pdfText(v) }))),
+    columnStyles: { 0: { cellWidth: 105 }, 1: { cellWidth: 95 } },
+    styles: { fontSize: 10, cellPadding: { top: 1.6, bottom: 1.6, left: 0, right: 4 }, textColor: 255 },
+    didDrawCell: d => { // small grey label, value under it
+      const c = d.cell.raw;
+      doc.setFont("helvetica", "normal").setFontSize(8).setTextColor(...grey).text(c.k, d.cell.x, d.cell.y + 4.2);
+      doc.setFont("helvetica", "bold").setFontSize(10).setTextColor(...navy).text(doc.splitTextToSize(c.v, d.cell.width - 4), d.cell.x, d.cell.y + 8.8);
+    },
+    willDrawCell: d => { d.cell.text = []; }
   });
-  triggerDownload(csv, `10Star_${b.code}_Studio_KDM_Server_Sheet.csv`);
+  const join = (m, n) => pdfText(String(n || "").toLowerCase().startsWith(String(m || "").toLowerCase()) ? n : `${m} ${n}`); // no "Dolby Dolby IMS2000"
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 4, margin: { left: M, right: M, top: 34, bottom: 16 }, theme: "grid", showHead: "everyPage", rowPageBreak: "avoid",
+    head: [["Screen", "Media server", "Server serial", "Server firmware", "Projector", "Projector serial", "Projector firmware", "Audio", "Seats", "Ratio", "HFR"]],
+    body: halls.map(s => [s.screenNum, join(s.srvMake, s.srvModel), noSerial(s.srvSerial) ? "" : s.srvSerial, s.srvFw, join(s.prjMake, s.prjModel), noSerial(s.prjSerial) ? "" : s.prjSerial, s.prjFw, s.audio, s.seats, noRatio(s.ratio) ? "" : s.ratio, s.hfr].map(pdfText)),
+    styles: { font: "helvetica", fontSize: 9, cellPadding: 2.2, textColor: navy, lineColor: [205, 213, 228], lineWidth: 0.2, valign: "middle", overflow: "linebreak" },
+    headStyles: { fillColor: navy, textColor: 255, fontStyle: "bold", fontSize: 8.5 },
+    alternateRowStyles: { fillColor: [245, 247, 251] },
+    columnStyles: { 0: { halign: "center", fontStyle: "bold", cellWidth: 15 }, 2: { fontStyle: "bold" }, 5: { fontStyle: "bold" }, 8: { halign: "right", cellWidth: 14 }, 9: { cellWidth: 16 }, 10: { cellWidth: 13 } },
+    didDrawPage: d => { if (d.pageNumber > 1) top(); }
+  });
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i).setFont("helvetica", "normal").setFontSize(8).setTextColor(...grey);
+    doc.text("10STAR CINEMAS SDN. BHD.", M, H - 8);
+    doc.text(`Page ${i} of ${pages}`, W - M, H - 8, { align: "right" });
+  }
+  doc.save(`10Star_${b.code}_Studio_KDM_Server_Sheet.pdf`);
+  showToast("KDM sheet downloaded");
 }
 
 function exportLogsCSV() {

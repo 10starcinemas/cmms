@@ -52,7 +52,7 @@ self.addEventListener("fetch", e => {
     if (url.origin + url.pathname === PAGE || url.origin + url.pathname === PAGE + "index.html") e.respondWith(openPage(e));
     return;
   }
-  const mine = url.href.startsWith(PAGE + "images/") || url.href.startsWith(PAGE + "icons/") || url.href === PAGE + "manifest.webmanifest";
+  const mine = url.href.startsWith(PAGE + "images/") || url.href.startsWith(PAGE + "icons/") || url.href.startsWith(PAGE + "lib/") || url.href === PAGE + "manifest.webmanifest";
   if (mine || FONTS.includes(url.origin)) e.respondWith(savedFirst(e.request));
 });
 
