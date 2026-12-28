@@ -232,6 +232,9 @@
     }
     .tab-alert { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--red-fill); color: var(--red-ink); font-size: 12px; font-weight: 700; }
 
+    #notKept { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    #notKept > div { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+    #notKept[hidden] { display: none; }
     .bh-mixed { font-size: 12px; color: var(--warn-t); }
     .bh-mixed[hidden] { display: none; }
     .tk-fix { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: rgba(31,157,99,.12); font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; text-align: left; }
@@ -470,6 +473,7 @@
 
 <main>
   <div id="failedBanner" class="alert-banner" role="status" style="display:none;"></div>
+  <div id="notKept" class="alert-banner" role="alert" hidden></div>
   <!-- TAB 1: DASHBOARD -->
   <section id="view-dashboard" class="view active" role="tabpanel">
     <div id="downBanner" class="down-banner"></div>
@@ -1099,9 +1103,11 @@ function labelCells(bodyId) {
 // ---------- Version ----------
 // Raise this with every change to this page and add a line to "Version history" in README.md.
 // Big change: 3.0.0. New feature: 2.6.0. Small fix: 2.5.1.
-const PORTAL_VERSION = "2.9.0";
+const PORTAL_VERSION = "2.9.1";
 // The Apps Script reports its own number (SCRIPT_VERSION in the .gs file) when the data loads.
+let scriptNo; // number of the Apps Script that answered last; 10 for the ones that do not report it
 function showVersion(script) {
+  scriptNo = script === undefined ? undefined : Number(script) || 10;
   document.getElementById("versionLine").textContent = `Portal v${PORTAL_VERSION}` +
     (script === undefined ? "" : script ? ` | Script v${script}` : " | Script v10 or earlier");
 }
@@ -1576,7 +1582,38 @@ function legacyToMovement(t) {
     toBranch: "", toLocation: t.to, moveType: "Replacement (legacy)", reason: "Replacement", tech: "", notes: `${t.notes || ""} | Asset ref: ${t.asset}` };
 }
 
+// Every change made here gets a number. A refresh that started before a change brings old data, so it is thrown away.
+let changeNo = 0, loadNo = 0;
+// What was saved, to compare with the sheet at the next refresh.
+let expected = [], notKept = [];
+const FIELD_NAMES = { kdmEmail: "KDM email", contact: "contact name", phone: "contact phone", email: "contact email", zip: "postal code", tcn: "TCN", kdmNotes: "notes", hfr: "HFR", threeD: "3D type", bright3D: "3D brightness",
+  screenType: "screen type", dbox: "D-BOX", installDate: "install date", srvSw: "server software", prjSw: "projector software", srvSerial: "server serial", prjSerial: "projector serial", srvFw: "server firmware", prjFw: "projector firmware" };
+function expectSaved(action, data) {
+  // An exchange, a new unit or a service record changes the hall again, so earlier values can not be compared any more.
+  if (!["updateBranch", "editScreen", "updateTicket"].includes(action)) { expected = expected.filter(x => x.table === "branches"); return; }
+  if (!data.fields) return;
+  const table = action === "updateBranch" ? "branches" : "screens", key = data.code || data.prjId;
+  let e = expected.find(x => x.table === table && x.key === key);
+  if (!e) expected.push(e = { table, key, fields: {} });
+  Object.assign(e.fields, data.fields);
+  notKept = notKept.filter(x => !(x.table === table && x.key === key));
+}
+function checkSaved(j) {
+  const same = (a, b) => String(a === undefined || a === null ? "" : a).trim() === String(b).trim() || (b !== "" && a !== "" && !/^0\d/.test(b) && Number(a) === Number(b));
+  const refused = getFailed().map(f => f.op.data.code || f.op.data.prjId); // these already have their own message
+  expected.forEach(e => {
+    const row = j[e.table].find(r => String(e.table === "branches" ? r.code : r.prjId) === e.key);
+    const lost = row && !refused.includes(e.key) ? Object.keys(e.fields).filter(k => !same(row[k], e.fields[k])) : [];
+    if (lost.length) notKept.push({ table: e.table, key: e.key, name: e.table === "branches" ? e.key : row.hallId, lost });
+  });
+  expected = [];
+  const box = document.getElementById("notKept");
+  box.hidden = !notKept.length;
+  if (notKept.length) box.innerHTML = `<div><strong>The Google Sheet did not keep these changes:</strong><br>${notKept.map(x => `${esc(x.name)}: ${esc(x.lost.map(k => FIELD_NAMES[k] || k).join(", "))}`).join("<br>")}<br>This usually means that the Apps Script running now is an older version${j.scriptVersion ? ` (it reports v${esc(j.scriptVersion)})` : ""}. Deploy the newest one, then save again.</div><button type="button" class="btn-secondary btn-sm" onclick="notKept = []; this.parentNode.hidden = true">Close</button>`;
+}
 function pushOp(action, data, tempId, opts) {
+  changeNo++;
+  expectSaved(action, data);
   if (!API_URL) { setPill("Local only (no sheet linked)", "warn"); return; }
   const q = getQueue();
   q.push({ opId: newOpId(), action, data, tempIds: [].concat(tempId || []), resync: !!(opts && opts.resync) });
@@ -1617,7 +1654,7 @@ async function flushQueue() {
         });
         saveState(); renderLogs();
       }
-      if (op.resync) needResync = true;
+      needResync = true; // read the sheet again, so the page always shows what was really saved
       dropOp(op.opId); q = getQueue(); // re-read: new changes may have been queued meanwhile
     }
     setPill("Synced with Google Sheets", "ok");
@@ -1631,12 +1668,16 @@ async function syncFromSheet(full) {
   await flushQueue();
   if (!session) return;
   if (getQueue().length) return;
+  const seen = changeNo, mine = ++loadNo;
   try {
     const j = await apiPost("load", {});
+    if (mine !== loadNo) return true; // a newer refresh is on its way
+    if (seen !== changeNo || getQueue().length) return syncFromSheet(full); // something was changed here meanwhile
     if (j.auth) { endSession("Please sign in again."); return; }
     if (!j.ok) { setPill("Sheet error: " + (j.error || "unknown"), "bad"); return; }
     if (!session || session.token !== who) return; // signed out while loading
     showVersion(j.scriptVersion || "");
+    checkSaved(j);
     if (!j.screens.length) { setPill(isAdmin() ? "Sheet is empty - import the xlsx first" : "No halls recorded for this cinema", "bad"); return; }
     state.branches = j.branches.map(b => Object.assign({}, b, { zip: String(b.zip), phone: String(b.phone) }));
     state.screens = j.screens.map(r => Object.assign({}, r, {
@@ -3006,7 +3047,7 @@ const FLEET_NUM = ["ratedHrs", "runtimeHrs", "seats"];
 
 // The audio and hfr columns are added to the Screens tab by the current Apps Script. Until it is deployed they can not be saved.
 const kdmColumns = () => state.screens.some(x => x.audio !== undefined && x.hfr !== undefined);
-const tcnColumns = () => state.screens.some(x => x.threeD !== undefined);
+const tcnColumns = () => !(scriptNo < 12) && state.screens.some(x => x.threeD !== undefined);
 const KDM_SHARED = ["audio", "hfr", "threeD", "bright3D", "screenType", "dbox", "masking", "owner"]; // usually the same in the whole cinema
 function fleetFill(x) {
   document.querySelectorAll("#fleetModal .tcn-col").forEach(n => { n.style.display = tcnColumns() ? "" : "none"; });
