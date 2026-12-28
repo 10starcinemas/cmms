@@ -26,6 +26,9 @@ Phone / PC  ->  index.html (GitHub Pages)  ->  Apps Script Web App  ->  Google S
 | File | Purpose |
 |------|---------|
 | `index.html` | The portal (upload this to GitHub). Renamed from `CMMS_GitHubPages.html`. |
+| `sw.js` | Keeps a copy of the page on the device, so the portal opens without internet. It does not need changing with each version. |
+| `manifest.webmanifest`, `icons/` | Name and icon for the phone's home screen. |
+| `images/` | Cinema photos for the branch cards. |
 | `Code_GitHubPages_API.gs` | Apps Script code that connects the page to the sheet. Paste into Apps Script, then deploy a new version. |
 | `10Star_CMMS_Database.xlsx` | Starting data. Import into Google Sheets. Keep it off GitHub. |
 
@@ -146,6 +149,7 @@ The bottom of the portal shows both versions, for example `Portal v2.5.0 | Scrip
 
 | Portal | Date | Changes |
 |--------|------|---------|
+| 2.6.0 | 2026-12-28 | Opens without internet, home screen icon; an unfinished problem report is kept; warning when the hall already has an open ticket |
 | 2.5.1 | 2026-12-28 | Aspect ratio and Audio in Edit details are now dropdowns that always show every choice; audio and HFR are shown in the registry; shorter labels and level boxes on the service form |
 | 2.5.0 | 2026-12-28 | Checks on hours, dates and checklist; open tickets and late or missing PM on the cards; real audio and HFR in the KDM sheet; version numbers |
 | 2.4.0 | 2026-12-27 | Each change is saved once; refused changes are listed; photos for BSI, PLB and 1ACC |
@@ -188,6 +192,12 @@ Each screen gets one history record (category "Lamp Hours Update") and its runti
 
 The registry has a **Last PM / next due** column. The last PM is the most recent "Preventive (Routine PM)" record for that projector, and the next one is due 90 days later. A screen past its due date shows an "Overdue" badge, appears in the Priority Watchlist, and can be listed with the **PM overdue** status filter. A screen with no PM record is shown as "No PM recorded yet" in the registry and the watchlist, and can be listed with the filter of the same name. When more than 6 halls have only this to do, the watchlist shows them as one line. Dates in the future are not accepted. The 90 days is `PM_INTERVAL_DAYS` near the top of the script in `index.html`. No sheet change is needed, because the dates come from the maintenance records.
 
+## Opening without internet
+
+After the portal has been opened once with internet, it also opens without it on that device and shows the last saved data. Service records and lamp hours are kept and sent when the connection returns. Signing in and sending a problem report still need internet. Managers stay signed in for 30 days and IT for 12 hours, so open the portal with internet before a login runs out.
+
+To add the icon, tap the cinema or role name in the header, then **Add to home screen**. On an iPhone the new icon asks for the System link once, because it keeps its own data. With internet, the newest version of the page is always loaded; on a very slow connection the saved page opens after 4 seconds.
+
 ## On a phone
 
 The registry and the watchlist show one card per screen, with the hall name, status and buttons. The browser remembers the last branch chosen in the registry, so that branch's projectors are listed first in the maintenance form. It also remembers the name typed in Performed By and Updated by.
@@ -198,7 +208,9 @@ On a phone the sections are in a bar at the bottom of the screen: Overview, Regi
 
 Staff tap **Report a problem** in the header, fill in the form and tap **Send report**. The ticket is saved in the `Tickets` tab (created on the first report) and emailed to the manager. "Show stopped" also marks the screen as down.
 
-The report needs an internet connection and is not kept for later. If it does not go through, the form says so and keeps what was typed. If the ticket is saved but the email fails, staff are told to phone, and the ticket shows "Email not sent".
+The report needs an internet connection and is never sent by itself later. If it does not go through, the form says so and keeps what was typed. An unfinished report is kept on that device for 24 hours, even if the form or page is closed, and is removed after sending or signing out.
+
+When the chosen hall already has a ticket that is not solved, the form shows it and asks before sending another one. If the ticket is saved but the email fails, staff are told to phone, and the ticket shows "Email not sent".
 
 In **Tickets**, a ticket can be moved between Open, In progress and Solved. When a ticket is solved and the hall is still marked as down, the portal asks whether to mark it Active. Only an IT Administrator can change a ticket.
 
