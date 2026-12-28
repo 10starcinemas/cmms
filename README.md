@@ -123,8 +123,8 @@ Use it to track where each projector and media server has been. Pick a movement 
 ## Things to know
 
 - **Update delay:** a change from one branch can take up to 60 seconds to show on another. Press **Sync now** to refresh immediately.
-- **Same item, same moment:** if two people edit the same projector at nearly the same time, the later edit wins. Log rows are always kept.
-- **Records that arrive late.** A record typed without internet and sent later is always added to the history. If hours for that hall were typed later on another device, the hall keeps those and the portal says so. The time comes from the `typedAt` column, which Script v14 adds to the end of `Logs` the first time IT signs in.
+- **Same item, same moment:** if two people edit the same projector at nearly the same time, the later edit wins. Only the boxes someone changed are saved, so an open form does not put other old values back. Log rows are always kept.
+- **Records that arrive late.** A record typed without internet and sent later, also a Parts Swapping record, is added to the history. If hours for that hall were typed later on another device, the hall keeps those and the portal says so. The time comes from the `typedAt` column, which Script v14 adds to the end of `Logs` the first time IT signs in. From Script v15, a phone clock that is wrong by more than 2 minutes is corrected.
 - **Hours are checked.** The portal asks before saving a reading that is lower than the last one, or that went up by more than about 16 hours a day since the last record.
 - **Audio and HFR for the KDM sheet** and the other studio details are kept in extra columns, which the script adds to the end of the tabs the first time IT signs in. `Screens`: `audio`, `hfr`, `srvSw`, `prjSw` (software versions), `threeD`, `bright3D`, `screenType`, `dbox`, `masking`, `owner`. `Branches`: `tcn`, `address`, `country`, `kdmNotes`. Fill them in with **Edit details** and **Edit cinema details**, or type them in the sheet. In **Edit details**, one tick copies the KDM details to every hall of that cinema. Software versions move with the unit in an exchange and are cleared when a different unit is installed.
 - **Changes are saved once.** If the connection drops and the portal sends a change again, the script recognises it and does not repeat it. It uses the `Processed` tab, which it creates by itself. Do not edit that tab.
@@ -142,7 +142,7 @@ Use it to track where each projector and media server has been. Pick a movement 
 
 ## Version numbers
 
-The bottom of the portal shows both versions, for example `Portal v2.9.3 | Script v14`.
+The bottom of the portal shows both versions, for example `Portal v2.9.4 | Script v15`.
 
 - **Portal** (`PORTAL_VERSION` in `index.html`) has three numbers. Raise the first for a big change (3.0.0), the second for a new feature (2.6.0) and the third for a small fix (2.5.1).
 - **Script** (`SCRIPT_VERSION` in the `.gs` file) is the version number Google shows in **Deploy > Manage deployments**. Set it before deploying. Versions up to 10 do not report a number, so the portal shows `Script v10 or earlier`.
@@ -151,6 +151,7 @@ The bottom of the portal shows both versions, for example `Portal v2.9.3 | Scrip
 
 | Portal | Date | Changes |
 |--------|------|---------|
+| 2.9.4 | 2026-12-28 | Script v15: an open form no longer puts an old serial number back; a problem report that is changed and sent again updates its ticket; a late Parts Swapping record no longer replaces newer lamp hours; a page left open for days uses today's date; a wrong phone clock no longer makes new hours ignored; swaps with a future date, unknown status or wrong hours are refused |
 | 2.9.3 | 2026-12-28 | Script v14: a service record that arrives late no longer replaces newer lamp hours; records for unknown halls, wrong hours or statuses are refused; two records never get the same ID; serial numbers keep their zeros in a swap |
 | 2.9.2 | 2026-12-28 | Script v13: new columns that were added twice are read correctly and the empty double is removed at the next IT sign-in |
 | 2.9.1 | 2026-12-28 | Saved changes no longer jump back to old values when a refresh was already running; a message when the sheet did not keep a change |
@@ -240,6 +241,8 @@ On a phone the sections are in a bar at the bottom of the screen: Overview, Regi
 Staff tap **Report a problem** in the header, fill in the form and tap **Send report**. The ticket is saved in the `Tickets` tab (created on the first report) and emailed to the manager. "Show stopped" also marks the screen as down.
 
 The report needs an internet connection and is never sent by itself later. If it does not go through, the form says so and keeps what was typed. An unfinished report is kept on that device for 24 hours, even if the form or page is closed, and is removed after sending or signing out.
+
+If the connection was lost and the report did reach the sheet, sending it again does not make a second ticket. When something was changed first, the same ticket is updated and emailed again, with "changed" in the subject. If IT has already started on that ticket, or another hall was chosen, a new ticket is made.
 
 When the chosen hall already has a ticket that is not solved, the form shows it and asks before sending another one. If the ticket is saved but the email fails, staff are told to phone, and the ticket shows "Email not sent".
 

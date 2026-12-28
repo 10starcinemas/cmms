@@ -16,7 +16,7 @@
  */
 // Shown at the bottom of the portal. Set it to the number Google gives the new deployment
 // (Deploy > Manage deployments shows the last one; the next is one higher).
-const SCRIPT_VERSION = '14';
+const SCRIPT_VERSION = '15';
 
 const ADMIN_PASSWORD = ''; // password for the IT Administrator role, at least 8 characters
 const ALERT_EMAIL = ''; // your Outlook address, e.g. 'name@company.com'. Separate two or more with a comma.
@@ -30,7 +30,8 @@ const FLEET_EDITABLE = ['srvMake', 'srvModel', 'srvSerial', 'srvFw', 'prjMake', 
   'audio', 'hfr', 'srvSw', 'prjSw', 'threeD', 'bright3D', 'screenType', 'dbox', 'masking', 'owner'];
 const TEXT_FIELDS = ['srvSerial', 'srvFw', 'prjSerial', 'prjFw', 'installDate', 'notes', 'ratio',
   'audio', 'hfr', 'srvSw', 'prjSw', 'threeD', 'bright3D', 'screenType', 'dbox', 'masking', 'owner',
-  'kdmEmail', 'contact', 'phone', 'email', 'zip', 'tcn', 'address', 'country', 'kdmNotes', 'solution', 'solvedBy'];
+  'kdmEmail', 'contact', 'phone', 'email', 'zip', 'tcn', 'address', 'country', 'kdmNotes', 'solution', 'solvedBy',
+  'type', 'severity', 'description', 'reporter'];
 const NUM_FIELDS = ['ratedHrs', 'runtimeHrs', 'seats', 'screenNum'];
 const LIGHT_TYPES = ['Laser', 'Xenon', 'Dual'];
 const STATUSES = ['Active', 'Needs Attention', 'Down / Awaiting Parts'];
@@ -110,6 +111,8 @@ function branchList_() { return read_('Branches').map(function (b) { return { co
 function load_(user) {
   const admin = user.role === ROLE_ADMIN;
   if (admin) Object.keys(EXTRA_COLUMNS).forEach(addColumns_);
+  const tickets = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Tickets') ? read_('Tickets').reverse() : [];
+  tickets.forEach(function (t) { delete t.ref; }); // who knows the ref can change the report, so it stays here
   const out = {
     ok: true,
     scriptVersion: SCRIPT_VERSION,
@@ -119,7 +122,8 @@ function load_(user) {
     screens: read_('Screens'),
     logs: read_('Logs').reverse(), // newest first
     movements: [],
-    tickets: SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Tickets') ? read_('Tickets').reverse() : []
+    tickets: tickets,
+    ticketResend: true // a report that is sent again with other words updates its ticket
   };
   if (admin) {
     movementSheet_();
@@ -237,6 +241,7 @@ function once_(opId, action, d) {
 
 function doPost(e) {
   let lock = null;
+  clock_ = { now: Date.now(), shift: 0 };
   try {
     const body = JSON.parse(e.postData.contents);
     const d = body.data || {};
@@ -249,6 +254,7 @@ function doPost(e) {
     if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) return json_({ ok: false, error: 'Unknown action' });
     const no = denied_(user, action, d);
     if (no) return json_({ ok: false, denied: true, error: no });
+    clock_.shift = shift_(Number(body.sentAt), String(body.token));
     lock = lock_();
     return json_(once_(String(body.opId || ''), action, d));
   } catch (err) {
@@ -259,28 +265,49 @@ function doPost(e) {
 }
 function lock_() { const l = LockService.getScriptLock(); l.waitLock(20000); return l; }
 
+// One day of room, for phones whose clock is slightly ahead.
+function futureDate_(date) { return String(date || '').slice(0, 10) > Utilities.formatDate(new Date(Date.now() + 86400000), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd'); }
+function badHours_(v) { return v === null || String(v).trim() === '' || isNaN(Number(v)) || Number(v) < 0; }
+
 function addLog_(d) {
-  // One day of room, for phones whose clock is slightly ahead.
-  const limit = Utilities.formatDate(new Date(Date.now() + 86400000), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
-  if (String((d.log || {}).date || '').slice(0, 10) > limit) return { ok: false, error: 'The service date can not be in the future' };
-  const l = d.log || {}, bad = function (v) { return v === '' || v === null || isNaN(Number(v)) || Number(v) < 0; };
+  const l = d.log || {};
+  if (futureDate_(l.date)) return { ok: false, error: 'The service date can not be in the future' };
   if (!findScreenRow_(d.prjId)) return { ok: false, error: 'Hall not found: ' + d.prjId };
-  if (bad(l.hours) || (d.runtimeHrs !== undefined && bad(d.runtimeHrs))) return { ok: false, error: 'Hours must be a number (0 or more)' };
+  if (badHours_(l.hours) || (d.runtimeHrs !== undefined && badHours_(d.runtimeHrs))) return { ok: false, error: 'Hours must be a number (0 or more)' };
   if (d.status && STATUSES.indexOf(d.status) < 0) return { ok: false, error: 'Unknown status: ' + d.status };
   // A record that was typed offline and arrives late is kept in the history, but does not replace hours typed after it.
-  const typed = typedAt_(l.typedAt);
-  const newer = d.runtimeHrs !== undefined && typed !== '' && read_('Logs').some(function (x) {
-    return String(x.prjId) === String(d.prjId) && String(x.typedAt || '') > typed;
-  });
+  const newer = d.runtimeHrs !== undefined && newerHours_(d.prjId, typedAt_(l.typedAt));
   const id = appendLog_(l);
   updateRow_('Screens', 'prjId', d.prjId, { runtimeHrs: newer ? undefined : d.runtimeHrs, status: d.status, prjFw: d.prjFw }, SCREEN_EDITABLE);
   if (newer) return { ok: true, id: id, hoursKept: true }; // the portal tells the person
   return { ok: true, id: id };
 }
 
-// When a record was typed on the phone (sent as a number), as text in Malaysian time. A clock that is ahead counts as now.
+let clock_ = { now: 0, shift: 0 }; // when this request arrived here, and how much to add to the times of the phone
+const CLOCK_ROOM = 120000; // a phone clock that is less than 2 minutes off is used as it is
+// The phone sends the time on its own clock at every try (sentAt). The difference with the time of arrival also holds the
+// travel time, which is not the same for every request. So one phone (one sign-in) keeps the same difference for 6 hours,
+// and its own records stay in the order they were typed. A page from before v2.9.4 sends no sentAt.
+function shift_(sent, token) {
+  if (!(sent > 0)) return 0;
+  let off = clock_.now - sent;
+  try {
+    const cache = CacheService.getScriptCache(), key = 'clock' + token.split('.').pop(), was = cache.get(key);
+    if (was !== null && Math.abs(off - Number(was)) < CLOCK_ROOM) off = Number(was);
+    cache.put(key, String(off), 21600);
+  } catch (err) {} // only the order of quick corrections depends on it
+  return Math.abs(off) > CLOCK_ROOM ? off : 0;
+}
+// When a record was typed, as text in Malaysian time. Never later than now.
 function typedAt_(ms) {
-  return Number(ms) > 0 ? Utilities.formatDate(new Date(Math.min(Number(ms), Date.now())), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd HH:mm:ss') : '';
+  if (!(Number(ms) > 0)) return '';
+  const at = Math.max(0, Math.min(Number(ms) + clock_.shift, clock_.now));
+  return Utilities.formatDate(new Date(at), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd HH:mm:ss');
+}
+
+// True when hours for this hall were typed after the given time.
+function newerHours_(prjId, typed) {
+  return typed !== '' && read_('Logs').some(function (x) { return String(x.prjId) === String(prjId) && String(x.typedAt || '') > typed; });
 }
 
 // Adds one row to the Logs tab and returns its new ID
@@ -318,6 +345,10 @@ function swap_(d) {
   const fields = SWAP_FIELDS[d.group];
   if (!fields) return { ok: false, error: 'Unknown swap type: ' + d.group };
   if (!d.a || !d.b || d.a === d.b) return { ok: false, error: 'Two different halls are required' };
+  const logs = d.logs || [], given = function (v) { return v !== undefined && v !== null && v !== ''; };
+  if (d.statusA && STATUSES.indexOf(d.statusA) < 0) return { ok: false, error: 'Unknown status: ' + d.statusA };
+  if (futureDate_(d.date) || logs.some(function (l) { return futureDate_(l.date); })) return { ok: false, error: 'The service date can not be in the future' };
+  if ([d.hoursA].concat(logs.map(function (l) { return l.hours; })).some(function (v) { return given(v) && badHours_(v); })) return { ok: false, error: 'Hours must be a number (0 or more)' };
 
   const sh = sheet_('Screens');
   const headers = headers_(sh);
@@ -332,8 +363,16 @@ function swap_(d) {
   if (ra < 0) return { ok: false, error: 'prjId not found: ' + d.a };
   if (rb < 0) return { ok: false, error: 'prjId not found: ' + d.b };
 
-  // hours reading taken at hall A before the exchange
-  if (d.hoursA !== undefined && d.hoursA !== null && d.hoursA !== '') values[ra][col('runtimeHrs')] = Number(d.hoursA);
+  // A swap that was typed offline and arrives late: a hall whose hours were typed after it keeps those hours.
+  const hrs = col('runtimeHrs'), move = fields.indexOf('runtimeHrs') >= 0; // a server swap does not move lamp hours
+  const logOf = function (id) { return logs.filter(function (l) { return String(l.prjId) === String(id); })[0] || {}; };
+  const la = logOf(d.a), typed = typedAt_(d.typedAt || la.typedAt || (/^TMP-(\d+)/.exec(String(la.id)) || [])[1]); // pages before v2.9.4 send a server swap without typedAt, but its temporary ID holds the time
+  const nowA = values[ra][hrs], nowB = values[rb][hrs];
+  const keepA = newerHours_(d.a, typed), keepB = move && newerHours_(d.b, typed);
+
+  // hours readings taken at the two halls before the exchange
+  if (given(d.hoursA)) values[ra][hrs] = Number(d.hoursA);
+  if (keepB && given(logOf(d.b).hours)) values[rb][hrs] = Number(logOf(d.b).hours);
   const A0 = values[ra].slice(), B0 = values[rb].slice();
 
   fields.forEach(function (f) {
@@ -343,6 +382,8 @@ function swap_(d) {
     values[ra][c] = values[rb][c];
     values[rb][c] = t;
   });
+  if (keepA) values[ra][hrs] = nowA;
+  if (keepB) values[rb][hrs] = nowB;
   if (d.statusA && col('status') >= 0) values[ra][col('status')] = d.statusA;
 
   const cols = fields.concat(['runtimeHrs', 'status']).filter(function (f, i, arr) { return arr.indexOf(f) === i; });
@@ -356,7 +397,7 @@ function swap_(d) {
     });
   });
 
-  const ids = (d.logs || []).map(function (l) { return appendLog_(l); });
+  const ids = logs.map(function (l) { return appendLog_(l); });
 
   if (d.group === 'projector' || d.group === 'server') {
     const unit = function (row) {
@@ -377,6 +418,7 @@ function swap_(d) {
       toBranch: A0[col('branch')], toLocation: A0[col('hallId')]
     }));
   }
+  if (keepA || keepB) return { ok: true, ids: ids, hoursKept: true }; // the portal tells the person
   return { ok: true, ids: ids };
 }
 
@@ -625,10 +667,13 @@ function addTicket_(d) {
   const sh = ticketSheet_();
   const headers = headers_(sh);
   const rows = read_('Tickets');
-  // The same report sent twice (for example after a lost connection) returns the first ticket.
-  if (t.ref) {
-    const same = rows.filter(function (r) { return String(r.ref) === t.ref; })[0];
-    if (same) return { ok: true, id: same.id, emailed: same.emailed === 'Yes', markedDown: same.severity === 'Show stopped' };
+  // The same report sent twice (for example after a lost connection) returns the first ticket. When something was changed
+  // before it was sent again, the ticket gets the new content, unless IT has already started on it: then it is a new ticket.
+  const same = t.ref ? rows.filter(function (r) { return String(r.ref) === t.ref && String(r.prjId) === String(d.prjId); }).pop() : null;
+  if (same) {
+    const parts = ['type', 'severity', 'description', 'reporter', 'phone'];
+    if (parts.every(function (k) { return String(same[k]) === t[k]; })) return { ok: true, id: same.id, emailed: same.emailed === 'Yes', markedDown: hallDown_(f) };
+    if (same.status === 'Open' && !same.solution && !same.solvedBy) return changeTicket_(same, t, f, parts);
   }
   let max = 0;
   rows.forEach(function (r) { const m = /^TKT-(\d+)$/.exec(String(r.id)); if (m) max = Math.max(max, Number(m[1])); });
@@ -646,6 +691,22 @@ function addTicket_(d) {
   try { sendTicketEmail_(t, f); t.emailed = 'Yes'; } catch (err) { emailError = String(err); }
   if (t.emailed === 'Yes') sh.getRange(row, headers.indexOf('emailed') + 1).setValue('Yes');
   return { ok: true, id: t.id, emailed: t.emailed === 'Yes', emailError: emailError, markedDown: markedDown };
+}
+
+function hallDown_(f) { return /^down/i.test(String(cell_(f, 'status'))); }
+
+// Puts the new content of a report in its ticket and emails it. A lower urgency never makes the hall Active: a person does that.
+function changeTicket_(old, t, f, parts) {
+  const fields = { updatedAt: now_(), emailed: 'No' };
+  parts.forEach(function (k) { fields[k] = t[k]; });
+  updateRow_('Tickets', 'id', old.id, fields, parts.concat(['updatedAt', 'emailed']));
+  if (t.severity === 'Show stopped' && old.severity !== 'Show stopped') setCell_(f, 'status', 'Down / Awaiting Parts');
+  let emailError = '';
+  try {
+    sendTicketEmail_(Object.assign({}, old, t, { id: old.id, changed: true }), f);
+    updateRow_('Tickets', 'id', old.id, { emailed: 'Yes' }, ['emailed']);
+  } catch (err) { emailError = String(err); }
+  return { ok: true, id: old.id, emailed: !emailError, emailError: emailError, markedDown: hallDown_(f) };
 }
 
 function updateTicket_(d) {
@@ -675,12 +736,12 @@ function sendTicketEmail_(t, f) {
     ['Projector', cell_(f, 'prjMake') + ' ' + cell_(f, 'prjModel') + ', S/N ' + cell_(f, 'prjSerial') + ', ' + cell_(f, 'runtimeHrs') + ' of ' + cell_(f, 'ratedHrs') + ' h'],
     ['Media server', cell_(f, 'srvMake') + ' ' + cell_(f, 'srvModel') + ', S/N ' + cell_(f, 'srvSerial')]
   ];
-  const last = 'Call ' + t.reporter + ' on ' + t.phone + '.' + (stopped ? ' The screen is now marked as down in the CMMS.' : '');
+  const last = 'Call ' + t.reporter + ' on ' + t.phone + '.' + (stopped && hallDown_(f) ? ' The screen is now marked as down in the CMMS.' : '');
   const color = stopped ? '#b3261e' : t.severity === 'Show affected' ? '#a85a00' : '#33476b';
   MailApp.sendEmail({
     to: ALERT_EMAIL,
     name: '10Star CMMS',
-    subject: ('[' + t.severity.toUpperCase() + '] ' + t.hallId + ': ' + t.type + ' (' + t.id + ')').replace(/[\r\n]+/g, ' '),
+    subject: ('[' + t.severity.toUpperCase() + '] ' + t.hallId + ': ' + t.type + ' (' + t.id + (t.changed ? ', changed' : '') + ')').replace(/[\r\n]+/g, ' '),
     body: rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n') + '\n\n' + last,
     htmlBody: '<div style="max-width:640px;font-family:Segoe UI,Arial,sans-serif;color:#1c2536;border:1px solid #d5dbe5">' +
       '<div style="background:' + color + ';color:#ffffff;padding:16px 22px;font-size:20px;font-weight:600">' + html_(t.hallId + ': ' + t.type) + '</div>' +

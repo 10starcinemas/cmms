@@ -622,7 +622,7 @@
           </div>
           <div class="form-group">
             <label>Service Date *</label>
-            <input type="date" id="fDate" required onfocus="this.max=todayStr()" onchange="saveDraft()" />
+            <input type="date" id="fDate" required onfocus="this.max=todayStr()" onchange="this.dataset.auto=''; saveDraft()" />
           </div>
           <div class="form-group">
             <label for="fHours" id="fHoursLabel">Projector Runtime Hours at Service *</label>
@@ -787,7 +787,7 @@
           </div>
           <div class="form-group">
             <label>Movement date *</label>
-            <input type="date" id="mvDate" required />
+            <input type="date" id="mvDate" required onchange="this.dataset.auto=''" />
           </div>
           <div class="form-group">
             <label>Done by (PIC) *</label>
@@ -1103,9 +1103,9 @@ function labelCells(bodyId) {
 // ---------- Version ----------
 // Raise this with every change to this page and add a line to "Version history" in README.md.
 // Big change: 3.0.0. New feature: 2.6.0. Small fix: 2.5.1.
-const PORTAL_VERSION = "2.9.3";
+const PORTAL_VERSION = "2.9.4";
 // The Apps Script reports its own number (SCRIPT_VERSION in the .gs file) when the data loads.
-const NEEDS_SCRIPT = 14; // the Apps Script version this page is made for
+const NEEDS_SCRIPT = 15; // the Apps Script version this page is made for
 let scriptNo; // number of the Apps Script that answered last; 10 for the ones that do not report it
 function showVersion(script) {
   scriptNo = script === undefined ? undefined : Number(script) || 10;
@@ -1265,13 +1265,14 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") toggleAcct(f
 // ---------- Problem tickets ----------
 // A report is sent straight away and is never queued, so staff always know whether it really went out.
 let ticketsReady = true, ticketRef = "", ticketAsked = "", ticketBusy = false;
+let ticketResend = false, ticketSent = ""; // can the script update a report that is sent again; what was sent last with this ref
 const el = id => document.getElementById(id);
 const newTicketRef = () => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 // An unfinished report is kept on this device for a day, so closing the form or the page by accident loses nothing.
 const TK_DRAFT = "10star_tk_draft", TK_FIELDS = ["tkBranch", "tkHall", "tkType", "tkDesc", "tkName", "tkPhone"];
 function saveTicketDraft() {
   if (ticketBusy) return;
-  const sev = document.querySelector('input[name="tkSev"]:checked'), d = { at: Date.now(), ref: ticketRef, sev: sev ? sev.value : "" };
+  const sev = document.querySelector('input[name="tkSev"]:checked'), d = { at: Date.now(), ref: ticketRef, sent: ticketSent, sev: sev ? sev.value : "" };
   TK_FIELDS.forEach(k => { d[k] = el(k).value; });
   if (d.tkHall || d.tkType || d.sev || d.tkDesc.trim()) lsSet(TK_DRAFT, JSON.stringify(d));
   else clearTicketDraft();
@@ -1285,6 +1286,7 @@ function loadTicketDraft() {
   ticketHalls();
   TK_FIELDS.slice(1).forEach(k => { el(k).value = d[k] || ""; });
   document.querySelectorAll('input[name="tkSev"]').forEach(i => { i.checked = i.value === d.sev; });
+  ticketSent = d.sent || "";
   ticketRef = d.ref || ticketRef; // the same number, so a report that did reach the sheet is not saved twice
   return true;
 }
@@ -1300,7 +1302,7 @@ function openTicket() {
   if (!ticketBusy) {
     el("tkFormWrap").querySelector("form").reset();
     el("tkFormWrap").hidden = false; el("tkDone").hidden = true; el("tkErr").hidden = true;
-    ticketRef = newTicketRef();
+    ticketRef = newTicketRef(); ticketSent = "";
     el("tkBranch").innerHTML = `<option value="">Choose a branch</option>` + state.branches.map(x => `<option value="${esc(x.code)}">${esc(x.name)}</option>`).join("");
     const mine = lsGet("10star_cmms_branch");
     if (state.branches.some(x => x.code === mine)) el("tkBranch").value = mine;
@@ -1330,8 +1332,11 @@ async function sendTicket(e) {
   const fail = m => { el("tkErr").textContent = m; el("tkErr").hidden = false; };
   const hall = state.screens.find(x => x.prjId === el("tkHall").value);
   const sev = document.querySelector('input[name="tkSev"]:checked');
-  const data = { ref: ticketRef, prjId: el("tkHall").value, type: el("tkType").value, severity: sev ? sev.value : "", description: el("tkDesc").value.trim(), reporter: el("tkName").value.trim(), phone: el("tkPhone").value.trim() };
+  const data = { prjId: el("tkHall").value, type: el("tkType").value, severity: sev ? sev.value : "", description: el("tkDesc").value.trim(), reporter: el("tkName").value.trim(), phone: el("tkPhone").value.trim() };
   if (!hall || !data.type || !data.severity || !data.description || !data.reporter || !data.phone) { fail("Fill in every field, then send again."); return; }
+  // An older script gives back the first ticket without the changes, so there a changed report goes as a new one.
+  if (!ticketResend && ticketSent && ticketSent !== JSON.stringify(data)) ticketRef = newTicketRef();
+  ticketSent = JSON.stringify(data); data.ref = ticketRef;
   saveTicketDraft();
   const dup = ticketDup();
   if (dup.length && ticketAsked !== ticketRef && !confirm(`${hall.hallId} already has an open ticket:\n\n${dup.map(t => `${t.id}: ${t.type} (${t.status})`).join("\n")}\n\nOK: this is a different problem, or it got worse. Send it.\nCancel: do not send.`)) return;
@@ -1573,7 +1578,7 @@ async function apiPost(action, data, opId) {
   const r = await fetch(API_URL, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ token: session ? session.token : "", action, data, opId })
+    body: JSON.stringify({ token: session ? session.token : "", action, data, opId, sentAt: Date.now() }) // the time of this try, so the script can correct a wrong phone clock
   });
   return r.json();
 }
@@ -1698,7 +1703,7 @@ async function syncFromSheet(full) {
       notes: String(m.notes || ""), reason: String(m.reason || ""), tech: String(m.tech || ""),
       fromBranch: String(m.fromBranch || ""), toBranch: String(m.toBranch || "")
     }));
-    ticketsReady = Array.isArray(j.tickets);
+    ticketsReady = Array.isArray(j.tickets); ticketResend = !!j.ticketResend;
     state.tickets = (j.tickets || []).map(t => { const o = {}; Object.keys(t).forEach(k => { o[k] = String(t[k] === null || t[k] === undefined ? "" : t[k]); }); return o; });
     saveState();
     if (full) initDropdowns();
@@ -1745,6 +1750,8 @@ function switchTab(tab) {
   document.querySelectorAll(".tab-btn").forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById(`view-${tab}`).classList.add("active");
+  if (tab === "maintenance") refreshHallBoxes();
+  moveDates();
   if (tab === "kdm") loadPdf().catch(() => {}); // ready before the click, and kept for use without internet
   if (window.scrollTo) { try { window.scrollTo({ top: 0 }); } catch (e) {} }
 }
@@ -1761,7 +1768,7 @@ function initDropdowns() {
   });
 
   refreshProjectorOptions();
-  document.getElementById("fDate").value = todayStr();
+  setToday("fDate");
   onProjectorSelect();
   restoreDraft();
 }
@@ -2102,23 +2109,35 @@ function onProjectorSelect() {
   const prjId = document.getElementById("fProjector").value;
   const s = state.screens.find(x => x.prjId === prjId);
   if (!s) return;
-  const b = state.branches.find(x => x.code === s.branch) || { name: s.branch };
-  document.getElementById("fHallInfo").value = `${s.hallId} — ${b.name} (${s.seats} seats)`;
-  document.getElementById("fServerInfo").value = `${s.srvId} | ${s.srvMake} ${s.srvModel}`;
-  document.getElementById("fPrjSerial").value = (!s.prjSerial || s.prjSerial === "MISSING") ? "" : s.prjSerial;
-  document.getElementById("fSrvSerial").value = (!s.srvSerial || s.srvSerial === "MISSING") ? "" : s.srvSerial;
-  document.getElementById("fHours").value = s.runtimeHrs;
-  setStatusBox(s.status);
-
+  fillHallBoxes(s, true);
   applyCategoryUI();
 }
 
 function isSwapCat() { return document.getElementById("fCategory").value === "Parts Swapping"; }
 
-// The status box starts at the hall's current status. Returns the new status only when someone changed it,
-// so an old copy on this phone never overwrites a newer status in the sheet.
-function setStatusBox(status) { const b = document.getElementById("fStatus"); b.value = status; b.dataset.was = b.value; }
-function changedStatus() { const b = document.getElementById("fStatus"); return b.value && b.value !== b.dataset.was ? b.value : undefined; }
+// These boxes start at the hall's current values. changedBox returns the new value only when someone changed it,
+// so an old copy on this phone never overwrites a newer value in the sheet.
+function changedBox(id) { const b = document.getElementById(id); return b.value !== (b.dataset.was || "") ? b.value : undefined; }
+function changedStatus() { return changedBox("fStatus") || undefined; }
+function fillHallBoxes(s, all) {
+  const b = state.branches.find(x => x.code === s.branch) || { name: s.branch };
+  document.getElementById("fHallInfo").value = `${s.hallId} — ${b.name} (${s.seats} seats)`;
+  document.getElementById("fServerInfo").value = `${s.srvId} | ${s.srvMake} ${s.srvModel}`;
+  const now = { fPrjSerial: !s.prjSerial || s.prjSerial === "MISSING" ? "" : s.prjSerial, fSrvSerial: !s.srvSerial || s.srvSerial === "MISSING" ? "" : s.srvSerial, fHours: s.runtimeHrs, fStatus: s.status };
+  Object.keys(now).forEach(id => {
+    if (!all && changedBox(id) !== undefined) return; // someone is typing here
+    const box = document.getElementById(id);
+    box.value = now[id]; box.dataset.was = box.value;
+  });
+}
+// After a refresh: the boxes nobody changed show the hall as it is now.
+function refreshHallBoxes() {
+  const s = selectedScreen();
+  if (!s) return;
+  if (checklistFor !== s.prjId) { onProjectorSelect(); return; } // another hall than the one on screen
+  fillHallBoxes(s);
+  onSwapChange(true);
+}
 
 function selectedScreen() {
   return state.screens.find(x => x.prjId === document.getElementById("fProjector").value);
@@ -2207,8 +2226,8 @@ function saveDraft() {
   const draft = {
     prjId: document.getElementById("fProjector").value,
     cat: document.getElementById("fCategory").value,
-    date: document.getElementById("fDate").value,
-    hours: document.getElementById("fHours").value,
+    newDate: document.getElementById("fDate").dataset.auto ? undefined : document.getElementById("fDate").value,
+    hours: changedBox("fHours"),
     fl: document.getElementById("fBrightness").value,
     temp: document.getElementById("fTemp").value,
     cost: document.getElementById("fCost").value,
@@ -2216,8 +2235,8 @@ function saveDraft() {
     newStatus: changedStatus(),
     fw: document.getElementById("fFirmware").value,
     notes: document.getElementById("fNotes").value,
-    prjSerial: document.getElementById("fPrjSerial").value,
-    srvSerial: document.getElementById("fSrvSerial").value,
+    newPrjSerial: changedBox("fPrjSerial"),
+    newSrvSerial: changedBox("fSrvSerial"),
     swapGroup: document.getElementById("fSwapGroup").value,
     swapTarget: document.getElementById("fSwapTarget").value,
     swapPart: document.getElementById("fSwapPart").value,
@@ -2238,7 +2257,8 @@ function restoreDraft() {
   if (d.swapTarget) document.getElementById("fSwapTarget").value = d.swapTarget;
   if (d.swapPart) document.getElementById("fSwapPart").value = d.swapPart;
   onSwapChange(true);
-  if (d.date) document.getElementById("fDate").value = d.date;
+  // Only what someone changed. Drafts from before v2.9.4 also held the date and serials nobody touched, so those are left out.
+  if (d.newDate) { document.getElementById("fDate").value = d.newDate; document.getElementById("fDate").dataset.auto = ""; }
   if (d.hours !== undefined) document.getElementById("fHours").value = d.hours;
   if (d.fl) document.getElementById("fBrightness").value = d.fl;
   if (d.temp) document.getElementById("fTemp").value = d.temp;
@@ -2247,8 +2267,8 @@ function restoreDraft() {
   if (d.newStatus) document.getElementById("fStatus").value = d.newStatus;
   if (d.fw) document.getElementById("fFirmware").value = d.fw;
   if (d.notes) document.getElementById("fNotes").value = d.notes;
-  if (isAdmin() && d.prjSerial !== undefined) document.getElementById("fPrjSerial").value = d.prjSerial;
-  if (isAdmin() && d.srvSerial !== undefined) document.getElementById("fSrvSerial").value = d.srvSerial;
+  if (isAdmin() && d.newPrjSerial !== undefined) document.getElementById("fPrjSerial").value = d.newPrjSerial;
+  if (isAdmin() && d.newSrvSerial !== undefined) document.getElementById("fSrvSerial").value = d.newSrvSerial;
   if (d.unticked) document.querySelectorAll('input[name="chkItem"]').forEach(c => { c.checked = (d.checked || []).includes(c.value); }); // drafts from older versions had every box ticked
 }
 
@@ -2256,7 +2276,7 @@ function clearDraft() {
   checklistFor = "";
   localStorage.removeItem("10star_cmms_draft");
   document.getElementById("mntForm").reset();
-  document.getElementById("fDate").value = todayStr();
+  setToday("fDate");
   prefillTech();
   onProjectorSelect();
   showToast("Draft cleared");
@@ -2268,8 +2288,8 @@ function newLogId(suffix) {
 
 function applySerialEdits(s) {
   if (!isAdmin()) return {};
-  const newPrjSerial = document.getElementById("fPrjSerial").value.trim();
-  const newSrvSerial = document.getElementById("fSrvSerial").value.trim();
+  const newPrjSerial = (changedBox("fPrjSerial") || "").trim();
+  const newSrvSerial = (changedBox("fSrvSerial") || "").trim();
   const fields = {};
   if (newPrjSerial && newPrjSerial !== s.prjSerial) { s.prjSerial = newPrjSerial; fields.prjSerial = newPrjSerial; }
   if (newSrvSerial && newSrvSerial !== s.srvSerial) { s.srvSerial = newSrvSerial; fields.srvSerial = newSrvSerial; }
@@ -2290,6 +2310,7 @@ function submitSwap(a, hoursInput, checked) {
   const cost = Number(document.getElementById("fCost").value || 0);
   const userNotes = document.getElementById("fNotes").value.trim();
   const status = changedStatus();
+  const reading = group !== "server" || changedBox("fHours") !== undefined; // a server swap brings new lamp hours only when someone typed them
 
   a.runtimeHrs = hoursInput;                       // reading taken before the exchange
   const serialFields = applySerialEdits(a);        // serial corrections apply before the exchange
@@ -2306,7 +2327,7 @@ function submitSwap(a, hoursInput, checked) {
   const mkLog = (x, before, suffix, c, fl, temp) => ({
     id: newLogId(suffix), date, prjId: x.prjId, hallId: x.hallId, model: `${x.prjMake} ${x.prjModel}`,
     cat: "Parts Swapping", hours: Number(before.runtimeHrs), fl, temp, cost: c, tech, notes, checklist: checked,
-    typedAt: group === "server" ? undefined : Date.now() // a server swap does not change lamp hours
+    typedAt: reading && (group !== "server" || x === a) ? Date.now() : undefined // only on a log that holds a new reading
   });
   const logA = mkLog(a, A0, "-A", cost, document.getElementById("fBrightness").value || "-", document.getElementById("fTemp").value || "-");
   state.logs.unshift(logA);
@@ -2324,7 +2345,7 @@ function submitSwap(a, hoursInput, checked) {
 
   saveState();
   if (Object.keys(serialFields).length) pushOp("updateScreen", { prjId: A0.prjId, fields: serialFields });
-  pushOp("swap", { group, a: A0.prjId, b: B0.prjId, hoursA: hoursInput, statusA: status, date, tech, reason: "Parts swap", moveNotes: userNotes, logs: [logA, logB] }, [logA.id, logB.id], { resync: true });
+  pushOp("swap", { group, a: A0.prjId, b: B0.prjId, typedAt: Date.now(), hoursA: reading ? hoursInput : undefined, statusA: status, date, tech, reason: "Parts swap", moveNotes: userNotes, logs: [logA, logB] }, [logA.id, logB.id], { resync: true });
 
   localStorage.removeItem("10star_cmms_draft");
   refreshProjectorOptions();
@@ -2341,7 +2362,7 @@ function prefillTech() { const t = document.getElementById("fTech"); if (t && !t
 function initSwapFormReset() {
   checklistFor = "";
   document.getElementById("mntForm").reset();
-  document.getElementById("fDate").value = todayStr();
+  setToday("fDate");
   prefillTech();
   onProjectorSelect();
 }
@@ -2359,6 +2380,7 @@ function hoursQuestion(s, h) {
 
 function submitMaintenance(e) {
   e.preventDefault();
+  moveDates();
   lsSet("10star_cmms_tech", document.getElementById("fTech").value.trim());
   const prjId = document.getElementById("fProjector").value;
   const s = state.screens.find(x => x.prjId === prjId);
@@ -2609,7 +2631,7 @@ function triggerDownload(content, filename) {
 const BRANCH_MAP = { kdmEmail: "brKdm", contact: "brContact", phone: "brPhone", email: "brEmail", address: "brAddress", zip: "brZip", country: "brCountry", tcn: "brTcn", kdmNotes: "brNotes" };
 const BRANCH_HALL = ["audio", "hfr", "threeD", "bright3D", "screenType", "dbox", "masking", "ratio", "installDate", "owner"]; // one answer for every hall
 const MIXED = "Different per hall";
-let branchEditing = "", branchHallWas = {};
+let branchEditing = "", branchWas = {}, branchHallWas = {}; // the boxes as they were when the form opened
 function openBranchEdit() {
   const b = state.branches.find(x => x.code === document.getElementById("kdmBranchSelect").value);
   if (!b) { showError("Choose a branch first."); return; }
@@ -2633,7 +2655,7 @@ function openBranchEdit() {
     }
     branchHallWas[k] = box.value;
   });
-  Object.keys(BRANCH_MAP).forEach(k => { const v = b[k] === undefined || b[k] === null ? "" : String(b[k]); document.getElementById(BRANCH_MAP[k]).value = v.trim() === "-" ? "" : v; });
+  Object.keys(BRANCH_MAP).forEach(k => { const v = b[k] === undefined || b[k] === null ? "" : String(b[k]); document.getElementById(BRANCH_MAP[k]).value = v.trim() === "-" ? "" : v; branchWas[k] = val(BRANCH_MAP[k]).trim(); });
   modalOpener = document.activeElement; document.getElementById("branchModal").style.display = "flex";
   setTimeout(() => document.getElementById("brKdm").focus(), 30);
 }
@@ -2648,8 +2670,8 @@ function saveBranch(e) {
   if (!b) { closeBranchEdit(); return; }
   Object.keys(BRANCH_MAP).forEach(k => {
     if (!tcnColumns() && ["address", "zip", "country", "tcn", "kdmNotes"].includes(k)) return;
-    const v = val(BRANCH_MAP[k]).trim(), was = b[k] === undefined || b[k] === null || String(b[k]).trim() === "-" ? "" : String(b[k]);
-    if (v !== was) f[k] = v;
+    const v = val(BRANCH_MAP[k]).trim();
+    if (v !== branchWas[k]) f[k] = v;
   });
   const hall = {};
   BRANCH_HALL.forEach(k => { const v = val("bh_" + k).trim(); if (v !== branchHallWas[k] && v !== MIXED) hall[k] = v; });
@@ -2717,6 +2739,12 @@ function todayStr() {
   const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
+// A date box starts at today and moves to the new day by itself, until someone chooses a date.
+function setToday(id) { const b = document.getElementById(id); b.value = b.dataset.auto = todayStr(); }
+function moveDates() { ["fDate", "mvDate"].forEach(id => { const a = document.getElementById(id).dataset.auto; if (a && a !== todayStr()) setToday(id); }); }
+// For a page that stays open for days: reminders and due dates are drawn again on a new day, also without internet.
+let shownDay = "";
+function newDay() { moveDates(); if (session && shownDay !== todayStr()) renderAll(); }
 function val(id) { const el = document.getElementById(id); return el ? String(el.value || "") : ""; }
 function tmpMoveId(sfx) { return `TMP-MOV-${Date.now()}${sfx || ""}`; }
 function branchName(code) { const b = state.branches.find(x => x.code === code); return b ? b.name : code; }
@@ -2795,7 +2823,7 @@ function refreshMovementOptions() {
   bf.innerHTML = `<option value="ALL">All Branches</option>` + state.branches.map(b => `<option value="${esc(b.code)}">${esc(b.code)} — ${esc(b.name)}</option>`).join("");
   if ([...bf.options].some(o => o.value === cur)) bf.value = cur;
 
-  if (!val("mvDate")) document.getElementById("mvDate").value = todayStr();
+  if (!val("mvDate")) setToday("mvDate");
   onMoveTypeChange(true);
   prefillInstall(true);
   onMoveChange();
@@ -2886,7 +2914,7 @@ function afterMovementSaved(msg) {
   const t = val("mvType");
   document.getElementById("mvForm").reset();
   document.getElementById("mvType").value = t;
-  document.getElementById("mvDate").value = todayStr();
+  setToday("mvDate");
   mvPrefillKey = "";
   renderAll();
   showToast(msg);
@@ -2894,8 +2922,10 @@ function afterMovementSaved(msg) {
 
 function submitMovement(e) {
   e.preventDefault();
+  moveDates();
   const type = val("mvType"), g = val("mvAsset");
   const c = { date: val("mvDate"), tech: val("mvTech").trim(), reason: val("mvReason"), notes: val("mvNotes").trim() };
+  if (type === "exchange" && c.date > todayStr()) { showError("The date of an exchange can not be in the future."); document.getElementById("mvDate").focus(); return; }
   if (type === "exchange") return doExchange(g, c);
   if (type === "install") return doInstall(g, c);
   return doMove(g, c);
@@ -3040,7 +3070,7 @@ function exportMovementsCSV() {
 // =====================================================================
 // FLEET DETAILS: edit a screen / add a new screen (Screens sheet)
 // =====================================================================
-let fleetMode = "edit", fleetPrjId = "";
+let fleetMode = "edit", fleetPrjId = "", fleetWas = {}; // fleetWas: the boxes as they were when the form opened
 const FLEET_MAP = {
   prjMake: "flPrjMake", prjModel: "flPrjModel", prjSerial: "flPrjSerial", prjFw: "flPrjFw", lightType: "flLight",
   ratedHrs: "flRated", runtimeHrs: "flRuntime", srvMake: "flSrvMake", srvModel: "flSrvModel", srvSerial: "flSrvSerial", srvFw: "flSrvFw",
@@ -3070,6 +3100,7 @@ function fleetFill(x) {
     }
     box.value = v;
   });
+  fleetWas = readFleetForm();
 }
 
 function openFleetEdit(prjId, focusId) {
@@ -3168,11 +3199,7 @@ function saveFleet(e) {
     const x = state.screens.find(y => y.prjId === fleetPrjId);
     if (!x) { closeFleetModal(); return; }
     const changes = {};
-    Object.keys(FLEET_MAP).forEach(k => {
-      const cur = x[k] === undefined || x[k] === null ? "" : x[k];
-      const was = (k === "prjSerial" && cur === "MISSING") ? "" : cur;
-      if (String(f[k]) !== String(was)) changes[k] = f[k];
-    });
+    Object.keys(FLEET_MAP).forEach(k => { if (f[k] !== fleetWas[k]) changes[k] = f[k]; }); // not compared with the hall: it may have changed meanwhile
     if (f.runtimeHrs === "") delete changes.runtimeHrs;
     if (changes.prjSerial === "") changes.prjSerial = "MISSING"; // keeps the "missing serial" audit working
     const jobs = [[x, changes]];
@@ -3222,7 +3249,10 @@ function refreshBranchFilter() {
 }
 
 function renderAll() {
+  shownDay = todayStr();
+  moveDates();
   refreshProjectorOptions();
+  refreshHallBoxes();
   refreshBranchFilter();
   refreshMovementOptions();
   const rt = document.querySelector('[data-tab="registry"] .tl');
@@ -3270,7 +3300,8 @@ loadState();
 applyRole();
 if (session && API_URL) enterApp();
 else showLogin(API_URL ? "role" : "link");
-setInterval(() => { if (!document.hidden) syncFromSheet(false); }, 60000);
+setInterval(() => { if (!document.hidden) { newDay(); syncFromSheet(false); } }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) newDay(); });
 window.addEventListener("online", () => syncFromSheet(false));
 </script>
 </body>
