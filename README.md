@@ -146,6 +146,7 @@ The bottom of the portal shows both versions, for example `Portal v2.5.0 | Scrip
 
 | Portal | Date | Changes |
 |--------|------|---------|
+| 2.5.1 | 2026-12-28 | Aspect ratio and Audio in Edit details are now dropdowns that always show every choice; audio and HFR are shown in the registry; shorter labels and level boxes on the service form |
 | 2.5.0 | 2026-12-28 | Checks on hours, dates and checklist; open tickets and late or missing PM on the cards; real audio and HFR in the KDM sheet; version numbers |
 | 2.4.0 | 2026-12-27 | Each change is saved once; refused changes are listed; photos for BSI, PLB and 1ACC |
 | 2.3.0 | 2026-12-27 | Cinema photos on the branch cards |
