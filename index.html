@@ -1103,8 +1103,9 @@ function labelCells(bodyId) {
 // ---------- Version ----------
 // Raise this with every change to this page and add a line to "Version history" in README.md.
 // Big change: 3.0.0. New feature: 2.6.0. Small fix: 2.5.1.
-const PORTAL_VERSION = "2.9.1";
+const PORTAL_VERSION = "2.9.2";
 // The Apps Script reports its own number (SCRIPT_VERSION in the .gs file) when the data loads.
+const NEEDS_SCRIPT = 13; // the Apps Script version this page is made for
 let scriptNo; // number of the Apps Script that answered last; 10 for the ones that do not report it
 function showVersion(script) {
   scriptNo = script === undefined ? undefined : Number(script) || 10;
@@ -1609,7 +1610,7 @@ function checkSaved(j) {
   expected = [];
   const box = document.getElementById("notKept");
   box.hidden = !notKept.length;
-  if (notKept.length) box.innerHTML = `<div><strong>The Google Sheet did not keep these changes:</strong><br>${notKept.map(x => `${esc(x.name)}: ${esc(x.lost.map(k => FIELD_NAMES[k] || k).join(", "))}`).join("<br>")}<br>This usually means that the Apps Script running now is an older version${j.scriptVersion ? ` (it reports v${esc(j.scriptVersion)})` : ""}. Deploy the newest one, then save again.</div><button type="button" class="btn-secondary btn-sm" onclick="notKept = []; this.parentNode.hidden = true">Close</button>`;
+  if (notKept.length) box.innerHTML = `<div><strong>The Google Sheet did not keep these changes:</strong><br>${notKept.map(x => `${esc(x.name)}: ${esc(x.lost.map(k => FIELD_NAMES[k] || k).join(", "))}`).join("<br>")}<br>${scriptNo < NEEDS_SCRIPT ? `The Apps Script running now is ${j.scriptVersion ? "v" + esc(j.scriptVersion) : "an older version"}. Deploy v${NEEDS_SCRIPT}, sign in again as IT, then check the details.` : "Look in the sheet for two columns with the same title in row 1, or for a protected column."}</div><button type="button" class="btn-secondary btn-sm" onclick="notKept = []; this.parentNode.hidden = true">Close</button>`;
 }
 function pushOp(action, data, tempId, opts) {
   changeNo++;

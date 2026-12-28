@@ -16,7 +16,7 @@
  */
 // Shown at the bottom of the portal. Set it to the number Google gives the new deployment
 // (Deploy > Manage deployments shows the last one; the next is one higher).
-const SCRIPT_VERSION = '12';
+const SCRIPT_VERSION = '13';
 
 const ADMIN_PASSWORD = ''; // password for the IT Administrator role, at least 8 characters
 const ALERT_EMAIL = ''; // your Outlook address, e.g. 'name@company.com'. Separate two or more with a comma.
@@ -146,9 +146,22 @@ function addColumns_(name) {
   if (name === 'Tickets' && !SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name)) return; // made on the first report, with all columns
   const need = EXTRA_COLUMNS[name], sh = sheet_(name);
   const missing = function () { const h = headers_(sh).map(String); return need.filter(function (k) { return h.indexOf(k) < 0; }); };
-  if (!missing().length) return;
+  // Titles that are there twice (two sign-ins at the same moment could add them twice). Returns column numbers, last one first.
+  const doubles = function () {
+    const h = headers_(sh).map(String), out = [];
+    for (let i = h.length - 1; i > 0; i--) if (need.indexOf(h[i]) >= 0 && h.indexOf(h[i]) < i) out.push(i + 1);
+    return out;
+  };
+  if (!missing().length && !doubles().length) return;
   const lock = lock_();
   try {
+    SpreadsheetApp.flush(); // read the titles again, not a copy from before the wait
+    doubles().forEach(function (c) { // only a column with nothing under the title is removed
+      const n = sh.getLastRow() - 1;
+      const empty = n < 1 || sh.getRange(2, c, n, 1).getValues().every(function (r) { return String(r[0]) === ''; });
+      if (empty) sh.deleteColumn(c);
+    });
+    SpreadsheetApp.flush();
     missing().forEach(function (k) {
       const c = sh.getLastColumn() + 1;
       if (sh.getMaxColumns() < c) sh.insertColumnsAfter(sh.getMaxColumns(), 1);
@@ -690,7 +703,7 @@ function read_(name) {
       headers.forEach(function (h, i) {
         let v = r[i];
         if (v instanceof Date) v = Utilities.formatDate(v, 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
-        o[h] = v;
+        if (!Object.prototype.hasOwnProperty.call(o, h)) o[h] = v; // if a title is there twice, the first column counts, as when saving
       });
       return o;
     });

@@ -141,7 +141,7 @@ Use it to track where each projector and media server has been. Pick a movement 
 
 ## Version numbers
 
-The bottom of the portal shows both versions, for example `Portal v2.9.1 | Script v12`.
+The bottom of the portal shows both versions, for example `Portal v2.9.2 | Script v13`.
 
 - **Portal** (`PORTAL_VERSION` in `index.html`) has three numbers. Raise the first for a big change (3.0.0), the second for a new feature (2.6.0) and the third for a small fix (2.5.1).
 - **Script** (`SCRIPT_VERSION` in the `.gs` file) is the version number Google shows in **Deploy > Manage deployments**. Set it before deploying. Versions up to 10 do not report a number, so the portal shows `Script v10 or earlier`.
@@ -150,6 +150,7 @@ The bottom of the portal shows both versions, for example `Portal v2.9.1 | Scrip
 
 | Portal | Date | Changes |
 |--------|------|---------|
+| 2.9.2 | 2026-12-28 | Script v13: new columns that were added twice are read correctly and the empty double is removed at the next IT sign-in |
 | 2.9.1 | 2026-12-28 | Saved changes no longer jump back to old values when a refresh was already running; a message when the sheet did not keep a change |
 | 2.9.0 | 2026-12-28 | **Edit cinema details** also fills in the hall details for the KDM sheet, for all halls at once |
 | 2.8.0 | 2026-12-28 | KDM sheet has all the details of the studio TCN form; cinema details can be edited; "Pending" install dates count as missing; a note of what was done on solved tickets; needs Script v12 for the new fields |
