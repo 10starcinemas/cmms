@@ -173,11 +173,11 @@ Five AI staff help to test, fix and release this portal. They work in Claude Cod
 
 | Staff | Job | File |
 |-------|-----|------|
-| Aina, coordinator | Takes the job, gives it to the others, reports back | `.claude/skills/office/SKILL.md` |
+| Nisa, coordinator | Takes the job, gives it to the others, reports back | `.claude/skills/office/SKILL.md` |
 | Hafiz, bug tester | Runs the tests and tries to break the portal. Changes no portal files | `.claude/agents/hafiz-tester.md` |
-| Mei, fixer | Makes the smallest fix, with a test for it | `.claude/agents/mei-fixer.md` |
+| Syarifah, fixer | Makes the smallest fix, with a test for it | `.claude/agents/syarifah-fixer.md` |
 | Ravi, QC reviewer | Checks the fix again, separately. Changes nothing | `.claude/agents/ravi-qc.md` |
-| Sofia, release officer | Version numbers, version history and deploy steps | `.claude/agents/sofia-release.md` |
+| Safiah, release officer | Version numbers, version history and deploy steps | `.claude/agents/safiah-release.md` |
 
 They work on a branch and never on `main`. You approve every release, and only you can deploy the Apps Script.
 
