@@ -82,19 +82,19 @@ Five wrong passwords lock new IT sign-ins for 15 minutes. Signing in needs the i
 
 | Tab | What it does |
 |-----|--------------|
-| Fleet Overview | Branch cards, lamp alerts (85%+ of rated life), missing serial numbers |
-| Projector & IMB Registry | Searchable list of every screen, with Log PM, Edit S/N and **Edit details** buttons, plus **+ Add screen** (see below) |
-| Log Booth Maintenance | Form for service records. A *Lamp Replacement* resets runtime hours to 0 |
-| 3b. Parts Swapping (category in the form) | Exchange a projector, media server or lamp hours between two halls. The registry updates for both halls automatically |
+| Fleet Overview | Branch cards, lamp alerts (85%+ of rated life), open tickets, late or missing PM, missing serial numbers |
+| Projector & IMB Registry | Searchable list of every screen, with Log PM and **Edit details** buttons, plus **+ Add screen** (see below) |
+| Log Booth Maintenance | Form for service records. The checklist starts empty: tick only the work that was done. For a *Lamp Replacement*, enter the hours of the old lamp; the hall is then reset to 0 |
+| Parts Swapping (category in the form, IT only) | Exchange a projector, media server or lamp hours between two halls. The registry updates for both halls automatically |
 | Service History | All submitted records, with CSV download |
-| Studio KDM Export | Download a branch KDM sheet and update the branch KDM email |
+| Studio KDM Export | Download a branch KDM sheet and update the branch KDM email. Missing details are listed before the download and left blank in the file |
 | Asset Movement | Record and list every projector / media server movement between halls, branches, storage and vendors (see below) |
 
 ## Editing the fleet
 
 You do not need to open the Google Sheet to change the `Screens` tab.
 
-- **Edit details** (on each row): change seats, ratio, install date, status, notes, and the projector and media server make, model, serial, firmware, light source, rated hours and runtime hours. Only the fields you change are saved.
+- **Edit details** (on each row): change seats, ratio, audio, HFR, install date, status, notes, and the projector and media server make, model, serial, firmware, light source, rated hours and runtime hours. Only the fields you change are saved.
 - **+ Add screen**: pick the branch and screen number (the next free number is suggested). The hall, projector and server IDs are created automatically, for example `BKT-H06`, `PRJ-BKT-H06`, `SRV-BKT-H06`.
 - Branch, screen number and IDs can not be changed after a screen is created, because service history and movements are linked to them.
 - Screens can not be deleted from the portal. To retire a hall, set its status to *Down / Awaiting Parts* and add a note, or delete the row in the sheet by hand if you are sure.
@@ -120,6 +120,8 @@ Use it to track where each projector and media server has been. Pick a movement 
 
 - **Update delay:** a change from one branch can take up to 60 seconds to show on another. Press **Sync now** to refresh immediately.
 - **Same item, same moment:** if two people edit the same projector at nearly the same time, the later edit wins. Log rows are always kept.
+- **Hours are checked.** The portal asks before saving a reading that is lower than the last one, or that went up by more than about 16 hours a day since the last record.
+- **Audio and HFR for the KDM sheet** are kept per hall in the `audio` and `hfr` columns, which the script adds to the end of the `Screens` tab the first time IT signs in. Fill them in with **Edit details**, or type them in the sheet (`hfr` is `Yes` or `No`).
 - **Changes are saved once.** If the connection drops and the portal sends a change again, the script recognises it and does not repeat it. It uses the `Processed` tab, which it creates by itself. Do not edit that tab.
 - **Changes that can not be saved** are listed at the top of the page with the reason, and **Try again** and **Remove** buttons. They do not hold up other changes.
 - **Hall status:** saving lamp hours never changes the status. In Log Booth Maintenance the status box starts at the hall's current status and is saved only if you change it. After repairing a down hall, choose *Active*.
@@ -132,6 +134,25 @@ Use it to track where each projector and media server has been. Pick a movement 
 - **Page changes:** upload a new `index.html` to the repository and commit. The site updates in 1–2 minutes.
 - **Script changes:** edit the code in Apps Script, then **Deploy > Manage deployments > Edit > New version > Deploy**. The URL stays the same.
 - **After pasting a new script:** put your own values back in `ADMIN_PASSWORD` and `ALERT_EMAIL`.
+
+## Version numbers
+
+The bottom of the portal shows both versions, for example `Portal v2.5.0 | Script v11`.
+
+- **Portal** (`PORTAL_VERSION` in `index.html`) has three numbers. Raise the first for a big change (3.0.0), the second for a new feature (2.6.0) and the third for a small fix (2.5.1).
+- **Script** (`SCRIPT_VERSION` in the `.gs` file) is the version number Google shows in **Deploy > Manage deployments**. Set it before deploying. Versions up to 10 do not report a number, so the portal shows `Script v10 or earlier`.
+
+### Version history
+
+| Portal | Date | Changes |
+|--------|------|---------|
+| 2.5.0 | 2026-12-28 | Checks on hours, dates and checklist; open tickets and late or missing PM on the cards; real audio and HFR in the KDM sheet; version numbers |
+| 2.4.0 | 2026-12-27 | Each change is saved once; refused changes are listed; photos for BSI, PLB and 1ACC |
+| 2.3.0 | 2026-12-27 | Cinema photos on the branch cards |
+| 2.2.0 | 2026-12-27 | Light and dark mode, section icons |
+| 2.1.0 | 2026-12-27 | Cinema chosen at login; serials and Parts Swapping for IT only |
+| 2.0.0 | 2026-12-26 | Login for Cinema Manager and IT Administrator |
+| 1.x | 2026-12-24 to 26 | First portal, phone layout, lamp reminder, PM due dates, problem tickets |
 
 ## Troubleshooting
 
@@ -160,11 +181,11 @@ During the first 7 days of every month, Fleet Overview shows a reminder with the
 2. Type your name, then enter the current runtime hours from each projector. Leave a box empty to skip that screen.
 3. Click **Save lamp hours**.
 
-Each screen gets one history record (category "Lamp Hours Update") and its runtime hours are updated in the sheet. A screen counts as done once it has any maintenance record dated this month, so a service log or lamp change also clears it. The reminder is worked out from the shared sheet, so it is the same for every branch and disappears when all screens are done. No Apps Script change is needed.
+Each screen gets one history record (category "Lamp Hours Update") and its runtime hours are updated in the sheet. A screen counts as done once it has any maintenance record dated this month, so a service log or lamp change also clears it. The boxes start empty, and a hall left empty stays on the reminder. The reminder is worked out from the shared sheet, so it is the same for every branch and disappears when all screens are done. No Apps Script change is needed.
 
 ## Preventive maintenance due dates
 
-The registry has a **Last PM / next due** column. The last PM is the most recent "Preventive (Routine PM)" record for that projector, and the next one is due 90 days later. A screen past its due date shows an "Overdue" badge, appears in the Priority Watchlist, and can be listed with the **PM overdue** status filter. A screen with no PM record is shown as "No PM on record" and is not flagged. The 90 days is `PM_INTERVAL_DAYS` near the top of the script in `index.html`. No sheet change is needed, because the dates come from the maintenance records.
+The registry has a **Last PM / next due** column. The last PM is the most recent "Preventive (Routine PM)" record for that projector, and the next one is due 90 days later. A screen past its due date shows an "Overdue" badge, appears in the Priority Watchlist, and can be listed with the **PM overdue** status filter. A screen with no PM record is shown as "No PM recorded yet" in the registry and the watchlist, and can be listed with the filter of the same name. When more than 6 halls have only this to do, the watchlist shows them as one line. Dates in the future are not accepted. The 90 days is `PM_INTERVAL_DAYS` near the top of the script in `index.html`. No sheet change is needed, because the dates come from the maintenance records.
 
 ## On a phone
 

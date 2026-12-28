@@ -14,6 +14,10 @@
  * Problem reports are emailed to ALERT_EMAIL. After setting it, run testTicketEmail once from the
  * editor and approve the permission to send email. Do this BEFORE deploying the new version.
  */
+// Shown at the bottom of the portal. Set it to the number Google gives the new deployment
+// (Deploy > Manage deployments shows the last one; the next is one higher).
+const SCRIPT_VERSION = '11';
+
 const ADMIN_PASSWORD = ''; // password for the IT Administrator role, at least 8 characters
 const ALERT_EMAIL = ''; // your Outlook address, e.g. 'name@company.com'. Separate two or more with a comma.
 
@@ -22,8 +26,8 @@ const BRANCH_EDITABLE = ['kdmEmail', 'contact', 'phone', 'email'];
 
 // Fleet editing (Screens tab). IDs, branch and screen number can not be changed after a screen is created.
 const FLEET_EDITABLE = ['srvMake', 'srvModel', 'srvSerial', 'srvFw', 'prjMake', 'prjModel', 'prjSerial', 'prjFw',
-  'lightType', 'ratedHrs', 'runtimeHrs', 'seats', 'ratio', 'installDate', 'notes', 'status'];
-const TEXT_FIELDS = ['srvSerial', 'srvFw', 'prjSerial', 'prjFw', 'installDate', 'notes', 'ratio'];
+  'lightType', 'ratedHrs', 'runtimeHrs', 'seats', 'ratio', 'installDate', 'notes', 'status', 'audio', 'hfr'];
+const TEXT_FIELDS = ['srvSerial', 'srvFw', 'prjSerial', 'prjFw', 'installDate', 'notes', 'ratio', 'audio', 'hfr'];
 const NUM_FIELDS = ['ratedHrs', 'runtimeHrs', 'seats', 'screenNum'];
 const LIGHT_TYPES = ['Laser', 'Xenon', 'Dual'];
 const STATUSES = ['Active', 'Needs Attention', 'Down / Awaiting Parts'];
@@ -102,8 +106,10 @@ function branchList_() { return read_('Branches').map(function (b) { return { co
 // Everything the signed-in person may see. Cinema Managers do not receive contacts, KDM emails or movements.
 function load_(user) {
   const admin = user.role === ROLE_ADMIN;
+  if (admin) addKdmColumns_();
   const out = {
     ok: true,
+    scriptVersion: SCRIPT_VERSION,
     role: user.role,
     branch: user.branch,
     branches: read_('Branches').map(function (b) { return admin ? b : { code: b.code, name: b.name, city: b.city, state: b.state, zip: b.zip }; }),
@@ -125,6 +131,23 @@ function load_(user) {
     out.logs = out.logs.filter(function (l) { return ids[l.prjId] === true; });
   }
   return out;
+}
+
+// Adds the audio and hfr columns to the end of the Screens tab the first time IT signs in. Other columns are not touched.
+function addKdmColumns_() {
+  const need = ['audio', 'hfr'], sh = sheet_('Screens');
+  const missing = function () { const h = headers_(sh).map(String); return need.filter(function (k) { return h.indexOf(k) < 0; }); };
+  if (!missing().length) return;
+  const lock = lock_();
+  try {
+    missing().forEach(function (k) {
+      const c = sh.getLastColumn() + 1;
+      if (sh.getMaxColumns() < c) sh.insertColumnsAfter(sh.getMaxColumns(), 1);
+      sh.getRange(1, c, sh.getMaxRows(), 1).setNumberFormat('@'); // text, so 7.1 is never read as a date or a number
+      sh.getRange(1, c).setValue(k);
+    });
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
 }
 
 function doGet() { return json_({ ok: false, error: 'Please sign in on the portal' }); }
@@ -214,6 +237,9 @@ function doPost(e) {
 function lock_() { const l = LockService.getScriptLock(); l.waitLock(20000); return l; }
 
 function addLog_(d) {
+  // One day of room, for phones whose clock is slightly ahead.
+  const limit = Utilities.formatDate(new Date(Date.now() + 86400000), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
+  if (String((d.log || {}).date || '').slice(0, 10) > limit) return { ok: false, error: 'The service date can not be in the future' };
   const id = appendLog_(d.log || {});
   updateRow_('Screens', 'prjId', d.prjId, { runtimeHrs: d.runtimeHrs, status: d.status, prjFw: d.prjFw }, SCREEN_EDITABLE);
   return { ok: true, id: id };
