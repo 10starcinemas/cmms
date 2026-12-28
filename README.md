@@ -91,7 +91,7 @@ Five wrong passwords lock new IT sign-ins for 15 minutes. Signing in needs the i
 | Log Booth Maintenance | Form for service records. The checklist starts empty: tick only the work that was done. For a *Lamp Replacement*, enter the hours of the old lamp; the hall is then reset to 0 |
 | Parts Swapping (category in the form, IT only) | Exchange a projector, media server or lamp hours between two halls. The registry updates for both halls automatically |
 | Service History | All submitted records, with CSV download |
-| Studio KDM Export | Download a branch KDM sheet as a PDF and update the branch KDM email. Missing details are listed before the download and left blank in the file |
+| Studio KDM Export | Download a branch KDM sheet as a PDF with the details studios ask for (TCN form). **Edit cinema details** changes the KDM email, contact, address and TCN. Missing details are listed before the download and left blank in the file |
 | Asset Movement | Record and list every projector / media server movement between halls, branches, storage and vendors (see below) |
 
 ## Editing the fleet
@@ -125,7 +125,7 @@ Use it to track where each projector and media server has been. Pick a movement 
 - **Update delay:** a change from one branch can take up to 60 seconds to show on another. Press **Sync now** to refresh immediately.
 - **Same item, same moment:** if two people edit the same projector at nearly the same time, the later edit wins. Log rows are always kept.
 - **Hours are checked.** The portal asks before saving a reading that is lower than the last one, or that went up by more than about 16 hours a day since the last record.
-- **Audio and HFR for the KDM sheet** are kept per hall in the `audio` and `hfr` columns, which the script adds to the end of the `Screens` tab the first time IT signs in. Fill them in with **Edit details**, or type them in the sheet (`hfr` is `Yes` or `No`).
+- **Audio and HFR for the KDM sheet** and the other studio details are kept in extra columns, which the script adds to the end of the tabs the first time IT signs in. `Screens`: `audio`, `hfr`, `srvSw`, `prjSw` (software versions), `threeD`, `bright3D`, `screenType`, `dbox`, `masking`, `owner`. `Branches`: `tcn`, `address`, `country`, `kdmNotes`. Fill them in with **Edit details** and **Edit cinema details**, or type them in the sheet. In **Edit details**, one tick copies the KDM details to every hall of that cinema. Software versions move with the unit in an exchange and are cleared when a different unit is installed.
 - **Changes are saved once.** If the connection drops and the portal sends a change again, the script recognises it and does not repeat it. It uses the `Processed` tab, which it creates by itself. Do not edit that tab.
 - **Changes that can not be saved** are listed at the top of the page with the reason, and **Try again** and **Remove** buttons. They do not hold up other changes.
 - **Hall status:** saving lamp hours never changes the status. In Log Booth Maintenance the status box starts at the hall's current status and is saved only if you change it. After repairing a down hall, choose *Active*.
@@ -141,7 +141,7 @@ Use it to track where each projector and media server has been. Pick a movement 
 
 ## Version numbers
 
-The bottom of the portal shows both versions, for example `Portal v2.5.0 | Script v11`.
+The bottom of the portal shows both versions, for example `Portal v2.8.0 | Script v12`.
 
 - **Portal** (`PORTAL_VERSION` in `index.html`) has three numbers. Raise the first for a big change (3.0.0), the second for a new feature (2.6.0) and the third for a small fix (2.5.1).
 - **Script** (`SCRIPT_VERSION` in the `.gs` file) is the version number Google shows in **Deploy > Manage deployments**. Set it before deploying. Versions up to 10 do not report a number, so the portal shows `Script v10 or earlier`.
@@ -150,6 +150,7 @@ The bottom of the portal shows both versions, for example `Portal v2.5.0 | Scrip
 
 | Portal | Date | Changes |
 |--------|------|---------|
+| 2.8.0 | 2026-12-28 | KDM sheet has all the details of the studio TCN form; cinema details can be edited; "Pending" install dates count as missing; a note of what was done on solved tickets; needs Script v12 for the new fields |
 | 2.7.0 | 2026-12-28 | KDM sheet is a PDF instead of a CSV; a ratio that is still "Pending" is listed as missing |
 | 2.6.0 | 2026-12-28 | Opens without internet, home screen icon; an unfinished problem report is kept; warning when the hall already has an open ticket |
 | 2.5.1 | 2026-12-28 | Aspect ratio and Audio in Edit details are now dropdowns that always show every choice; audio and HFR are shown in the registry; shorter labels and level boxes on the service form |
@@ -214,7 +215,7 @@ The report needs an internet connection and is never sent by itself later. If it
 
 When the chosen hall already has a ticket that is not solved, the form shows it and asks before sending another one. If the ticket is saved but the email fails, staff are told to phone, and the ticket shows "Email not sent".
 
-In **Tickets**, a ticket can be moved between Open, In progress and Solved. When a ticket is solved and the hall is still marked as down, the portal asks whether to mark it Active. Only an IT Administrator can change a ticket.
+In **Tickets**, a ticket can be moved between Open, In progress and Solved. **Mark solved** asks what was done and by whom; the manager reads this note under the problem, and IT can change it later with **Edit note**. If the hall is still marked as down, a tick marks it Active again. Tickets solved in the last 7 days stay on the default list. The note is kept in the `solution` and `solvedBy` columns, which Script v12 adds. Only an IT Administrator can change a ticket.
 
 ### Turning on the emails
 

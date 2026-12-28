@@ -232,6 +232,7 @@
     }
     .tab-alert { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--red-fill); color: var(--red-ink); font-size: 12px; font-weight: 700; }
 
+    .tk-fix { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: rgba(31,157,99,.12); font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; text-align: left; }
     .tk-note { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; margin-bottom: 14px; }
     .tk-dup { border-color: var(--warn-t); color: var(--warn-t); margin-bottom: 0; }
     .tk-note[hidden] { display: none; }
@@ -704,12 +705,12 @@
         <span>1-Click Studio TCN / KDM Technical Sheet Generator</span>
       </div>
       <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
-        Export live projector &amp; IMB/IMS serial numbers for any branch as a distributor-ready PDF, or update missing KDM delivery emails below.
+        Export live projector &amp; IMB/IMS serial numbers for any branch as a distributor-ready PDF, or fill in missing details below.
       </p>
       <div class="filters">
         <select id="kdmBranchSelect" onchange="renderKdmPreview()"></select>
         <button class="btn-primary" onclick="downloadBranchKdmPDF()">Download KDM sheet (PDF)</button>
-        <button class="btn-secondary" onclick="editBranchKdmEmail()">Update KDM email</button>
+        <button class="btn-secondary" onclick="openBranchEdit()">Edit cinema details</button>
       </div>
       <div id="kdmBranchMeta" style="font-size:13px; margin-bottom:12px; color:var(--blue);"></div>
       <div id="kdmGaps" style="font-size:14px;margin-bottom:12px;color:var(--warn-t);"></div>
@@ -739,7 +740,7 @@
       <div class="section-title"><span>Problem tickets</span></div>
       <div class="filters">
         <select id="tkStatusFilter" aria-label="Ticket status" onchange="renderTickets()">
-          <option value="ACTIVE">Not solved yet</option><option value="Open">Open</option><option value="In progress">In progress</option><option value="Solved">Solved</option><option value="ALL">All tickets</option>
+          <option value="ACTIVE">Not solved, or solved in the last 7 days</option><option value="Open">Open</option><option value="In progress">In progress</option><option value="Solved">Solved</option><option value="ALL">All tickets</option>
         </select>
         <select id="tkBranchFilter" data-admin aria-label="Branch" onchange="renderTickets()"></select>
       </div>
@@ -922,6 +923,40 @@
   </div>
 </div>
 
+<div class="modal-bg" id="solveModal" onclick="if(event.target===this)closeSolve()">
+  <div class="modal-card" style="max-width:560px;" role="dialog" aria-modal="true" aria-labelledby="solveTitle">
+    <div class="section-title"><span id="solveTitle">Mark solved</span><button class="btn-secondary btn-sm" type="button" onclick="closeSolve()">Close</button></div>
+    <p id="solveInfo" style="font-size:14px;color:var(--muted);margin-bottom:14px;overflow-wrap:anywhere;"></p>
+    <form onsubmit="saveSolve(event)">
+      <div class="form-group" style="margin-bottom:14px;"><label for="solveNote">What was done? *</label><textarea id="solveNote" rows="4" maxlength="1000" required placeholder="For example: replaced the lamp and tested one show"></textarea></div>
+      <div class="form-group" style="margin-bottom:14px;"><label for="solveBy">Done by *</label><input type="text" id="solveBy" maxlength="80" required /></div>
+      <label id="solveUpWrap" style="display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-bottom:14px;"><input type="checkbox" id="solveUp" style="margin-top:3px;" /><span id="solveUpText"></span></label>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">The cinema manager can read this note in Tickets.</p>
+      <div style="display:flex;gap:10px;"><button type="submit" class="btn-primary" id="solveSave">Mark solved</button><button type="button" class="btn-secondary" onclick="closeSolve()">Cancel</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-bg" id="branchModal" onclick="if(event.target===this)closeBranchEdit()">
+  <div class="modal-card" style="max-width:720px;" role="dialog" aria-modal="true" aria-labelledby="branchEditTitle">
+    <div class="section-title"><span id="branchEditTitle">Cinema details</span><button class="btn-secondary btn-sm" type="button" onclick="closeBranchEdit()">Close</button></div>
+    <form onsubmit="saveBranch(event)">
+      <div class="form-grid">
+        <div class="form-group"><label for="brKdm">KDM delivery email</label><input type="email" id="brKdm" maxlength="120" /></div>
+        <div class="form-group"><label for="brContact">Contact name</label><input type="text" id="brContact" maxlength="80" /></div>
+        <div class="form-group"><label for="brPhone">Contact phone</label><input type="tel" id="brPhone" maxlength="40" /></div>
+        <div class="form-group"><label for="brEmail">Contact email</label><input type="email" id="brEmail" maxlength="120" /></div>
+        <div class="form-group tcn-col"><label for="brZip">Postal code</label><input type="text" id="brZip" maxlength="10" inputmode="numeric" /></div>
+        <div class="form-group tcn-col"><label for="brCountry">Country</label><input type="text" id="brCountry" maxlength="60" placeholder="Malaysia" /></div>
+        <div class="form-group tcn-col"><label for="brTcn">TCN (theatre code from the studio)</label><input type="text" id="brTcn" maxlength="40" /></div>
+        <div class="form-group tcn-col" style="grid-column:1/-1;"><label for="brAddress">Street address</label><input type="text" id="brAddress" maxlength="200" /></div>
+        <div class="form-group tcn-col" style="grid-column:1/-1;"><label for="brNotes">Notes for the studio</label><textarea id="brNotes" rows="2" maxlength="500"></textarea></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px;"><button type="submit" class="btn-primary">Save</button><button type="button" class="btn-secondary" onclick="closeBranchEdit()">Cancel</button></div>
+    </form>
+  </div>
+</div>
+
 <div class="modal-bg" id="homeModal" onclick="if(event.target===this)closeHome()">
   <div class="modal-card" style="max-width:480px;" role="dialog" aria-modal="true" aria-labelledby="homeTitle">
     <h2 id="homeTitle" class="section-title" style="margin:0 0 10px;">Add to home screen</h2>
@@ -966,8 +1001,6 @@
         <div class="form-group"><label>Hall / Projector / Server ID</label><input type="text" id="flIds" readonly style="opacity:0.8;" /></div>
         <div class="form-group"><label>Seats *</label><input type="number" id="flSeats" min="0" /></div>
         <div class="form-group"><label for="flRatio">Aspect ratio</label><select id="flRatio"><option>Scope</option><option>Flat</option></select></div>
-        <div class="form-group kdm-col"><label for="flAudio">Audio</label><select id="flAudio"><option value="">Not known yet</option><option>5.1</option><option>7.1</option><option>Dolby Atmos</option><option>DTS:X</option></select></div>
-        <div class="form-group kdm-col"><label for="flHfr">HFR (high frame rate)</label><select id="flHfr"><option value="">Not known yet</option><option>Yes</option><option>No</option></select></div>
         <div class="form-group"><label>Install date</label><input type="text" id="flInstall" placeholder="YYYY-MM-DD" /></div>
         <div class="form-group"><label>Status</label>
           <select id="flStatus"><option>Active</option><option>Needs Attention</option><option>Down / Awaiting Parts</option></select></div>
@@ -977,6 +1010,7 @@
         <div class="form-group"><label>Make *</label><input type="text" id="flPrjMake" /></div>
         <div class="form-group"><label>Model *</label><input type="text" id="flPrjModel" /></div>
         <div class="form-group"><label>Serial number</label><input type="text" id="flPrjSerial" autocomplete="off" /></div>
+        <div class="form-group tcn-col"><label for="flPrjSw">Software version</label><input type="text" id="flPrjSw" /></div>
         <div class="form-group"><label>Firmware</label><input type="text" id="flPrjFw" /></div>
         <div class="form-group"><label>Light source *</label>
           <select id="flLight"><option>Laser</option><option>Xenon</option><option>Dual</option></select></div>
@@ -988,8 +1022,21 @@
         <div class="form-group"><label>Make</label><input type="text" id="flSrvMake" /></div>
         <div class="form-group"><label>Model</label><input type="text" id="flSrvModel" /></div>
         <div class="form-group"><label>Serial number</label><input type="text" id="flSrvSerial" autocomplete="off" /></div>
+        <div class="form-group tcn-col"><label for="flSrvSw">Software version</label><input type="text" id="flSrvSw" /></div>
         <div class="form-group"><label>Firmware</label><input type="text" id="flSrvFw" /></div>
       </div>
+      <div class="fleet-sec kdm-col">For the studio KDM sheet</div>
+      <div class="form-grid">
+        <div class="form-group kdm-col"><label for="flAudio">Audio</label><select id="flAudio"><option value="">Not known yet</option><option>5.1</option><option>7.1</option><option>Dolby Atmos</option><option>DTS:X</option><option>Auro</option></select></div>
+        <div class="form-group kdm-col"><label for="flHfr">HFR (high frame rate)</label><select id="flHfr"><option value="">Not known yet</option><option>Yes</option><option>No</option></select></div>
+        <div class="form-group tcn-col"><label for="fl3d">3D type</label><select id="fl3d"><option value="">Not known yet</option><option>None</option><option>RealD</option><option>Dolby 3D</option><option>XPAND</option><option>MasterImage</option></select></div>
+        <div class="form-group tcn-col"><label for="flBright">3D brightness</label><select id="flBright"><option value="">None or not known</option><option>4.0 fL</option><option>6.0 fL</option></select></div>
+        <div class="form-group tcn-col"><label for="flScreenType">Screen type</label><select id="flScreenType"><option value="">Not known yet</option><option>Regular</option><option>Premium Large</option><option>IMAX</option></select></div>
+        <div class="form-group tcn-col"><label for="flDbox">D-BOX seats</label><select id="flDbox"><option value="">Not known yet</option><option>No</option><option>Yes</option></select></div>
+        <div class="form-group tcn-col"><label for="flMasking">Screen masking</label><select id="flMasking"><option value="">Not known yet</option><option>None</option><option>Top</option><option>Side</option><option>Top and side</option></select></div>
+        <div class="form-group tcn-col"><label for="flOwner">Integrator / screen owner</label><input type="text" id="flOwner" placeholder="Cine Technica" /></div>
+      </div>
+      <label id="flAllWrap" class="kdm-col" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;"><input type="checkbox" id="flAll" style="margin-top:3px;" /><span id="flAllText"></span></label>
       <div class="form-group" style="margin-top:14px;"><label>Notes</label><textarea id="flNotes" rows="2"></textarea></div>
       <div id="fleetHint" style="font-size:12px;color:var(--muted);margin:10px 0;"></div>
       <div style="display:flex;gap:10px;">
@@ -1034,7 +1081,7 @@ function labelCells(bodyId) {
 // ---------- Version ----------
 // Raise this with every change to this page and add a line to "Version history" in README.md.
 // Big change: 3.0.0. New feature: 2.6.0. Small fix: 2.5.1.
-const PORTAL_VERSION = "2.7.0";
+const PORTAL_VERSION = "2.8.0";
 // The Apps Script reports its own number (SCRIPT_VERSION in the .gs file) when the data loads.
 function showVersion(script) {
   document.getElementById("versionLine").textContent = `Portal v${PORTAL_VERSION}` +
@@ -1288,20 +1335,66 @@ function renderTickets() {
   ["mmBadge", "bnMoreBadge"].forEach(id => { el(id).hidden = !open; el(id).textContent = open || ""; });
   const sf = el("tkStatusFilter").value, order = { "Show stopped": 0, "Show affected": 1 };
   const rank = t => t.status === "Solved" ? 9 : (order[t.severity] === undefined ? 2 : order[t.severity]);
-  const list = state.tickets.filter(t => (sf === "ALL" || (sf === "ACTIVE" ? t.status !== "Solved" : t.status === sf)) && (bf.value === "ALL" || t.branch === bf.value)).sort((a, b) => rank(a) - rank(b));
+  const list = state.tickets.filter(t => (sf === "ALL" || (sf === "ACTIVE" ? t.status !== "Solved" || recentlySolved(t) : t.status === sf)) && (bf.value === "ALL" || t.branch === bf.value)).sort((a, b) => rank(a) - rank(b));
   const btn = (t, to, label, cls) => `<button class="${cls} btn-sm" data-t="${esc(t.id)}" onclick="setTicketStatus(this.dataset.t, '${to}')">${label}</button>`;
   el("ticketBody").innerHTML = list.map(t => `
     <tr class="${t.status !== "Solved" && t.severity === "Show stopped" ? "row-down" : ""}">
       <td><strong>${esc(t.id)}</strong><br><span style="font-size:12px;color:var(--muted);">${esc(t.createdAt)}</span></td>
       <td><strong>${esc(t.hallId)}</strong></td>
-      <td style="max-width:360px;"><strong>${esc(t.type)}</strong><div style="font-size:13px;white-space:pre-line;overflow-wrap:anywhere;">${esc(t.description)}</div></td>
+      <td style="max-width:360px;"><strong>${esc(t.type)}</strong><div style="font-size:13px;white-space:pre-line;overflow-wrap:anywhere;">${esc(t.description)}</div>${t.solution ? `<div class="tk-fix"><strong>${t.status === "Solved" ? "What was done" : "Earlier repair"}</strong>${t.solvedBy ? ` by ${esc(t.solvedBy)}` : ""}<div>${esc(t.solution)}</div></div>` : ""}</td>
       <td><span class="badge ${t.severity === "Show stopped" ? "badge-danger" : t.severity === "Show affected" ? "badge-warn" : "badge-info"}">${esc(t.severity)}</span></td>
       <td>${esc(t.reporter)}<br><a href="tel:${esc(t.phone.replace(/[^\d+]/g, ""))}" style="color:var(--blue);">${esc(t.phone)}</a></td>
       <td><span class="badge ${t.status === "Solved" ? "badge-ok" : t.status === "In progress" ? "badge-info" : "badge-warn"}">${esc(t.status)}</span>${t.solvedAt ? `<br><span style="font-size:12px;color:var(--muted);">${esc(t.solvedAt)}</span>` : ""}${t.emailed === "Yes" ? "" : `<br><span style="font-size:12px;color:var(--amber);">Email not sent</span>`}</td>
-      <td class="act" data-admin><div style="display:flex;gap:6px;flex-wrap:wrap;">${t.status === "Solved" ? btn(t, "Open", "Reopen", "btn-secondary") : (t.status === "Open" ? btn(t, "In progress", "Start work", "btn-secondary") : btn(t, "Open", "Back to open", "btn-secondary")) + btn(t, "Solved", "Mark solved", "btn-primary")}</div></td>
+      <td class="act" data-admin><div style="display:flex;gap:6px;flex-wrap:wrap;">${t.status === "Solved" ? (ticketNotes() ? `<button class="btn-secondary btn-sm" data-t="${esc(t.id)}" onclick="openSolve(this.dataset.t)">${t.solution ? "Edit note" : "Add note"}</button>` : "") + btn(t, "Open", "Reopen", "btn-secondary") : (t.status === "Open" ? btn(t, "In progress", "Start work", "btn-secondary") : btn(t, "Open", "Back to open", "btn-secondary")) + `<button class="btn-primary btn-sm" data-t="${esc(t.id)}" onclick="openSolve(this.dataset.t)">Mark solved</button>`}</div></td>
     </tr>`).join("") || `<tr><td class="empty" colspan="7">${!ticketsReady ? "Tickets start working after the Apps Script is updated." : state.tickets.length ? "No tickets match these filters." : "No problems reported yet."}</td></tr>`;
   labelCells("ticketBody");
   if (el("ticketModal").style.display === "flex" && !el("tkFormWrap").hidden && !ticketBusy) ticketDup();
+}
+// What was done: written by IT when a ticket is solved, read by the manager. Needs Apps Script v12.
+const ticketNotes = () => state.tickets.some(t => t.solution !== undefined);
+const recentlySolved = t => { const d = dayNum(t.solvedAt); return t.status === "Solved" && d !== null && dayNum(todayStr()) - d <= 7; };
+const hallStillDown = t => { // the hall is marked as down and no other ticket explains it
+  const x = state.screens.find(y => y.prjId === t.prjId);
+  return x && isDown(x) && !state.tickets.some(o => o.id !== t.id && o.prjId === t.prjId && o.status !== "Solved" && o.severity === "Show stopped") ? x : null;
+};
+let solving = "";
+function openSolve(id) {
+  const t = state.tickets.find(x => x.id === id);
+  if (!t) return;
+  if (!ticketNotes()) { setTicketStatus(id, "Solved"); return; }
+  solving = id;
+  const edit = t.status === "Solved", down = edit ? null : hallStillDown(t);
+  el("solveTitle").textContent = edit ? `Edit note: ${id}` : `Mark solved: ${id}`;
+  el("solveInfo").textContent = `${t.hallId}: ${t.type}. ${t.description}`;
+  el("solveNote").value = t.solution || "";
+  el("solveBy").value = (edit && t.solvedBy) || lsGet("10star_cmms_tech");
+  el("solveUpWrap").style.display = down ? "flex" : "none"; el("solveUp").checked = false;
+  if (down) el("solveUpText").textContent = `${down.hallId} is still marked as down. Tick this if it is working and ready for shows.`;
+  el("solveSave").textContent = edit ? "Save note" : "Mark solved";
+  modalOpener = document.activeElement; el("solveModal").style.display = "flex";
+  setTimeout(() => el("solveNote").focus(), 30);
+}
+function closeSolve() {
+  el("solveModal").style.display = "none";
+  if (modalOpener && document.contains(modalOpener)) modalOpener.focus();
+  modalOpener = null;
+}
+function saveSolve(e) {
+  e.preventDefault();
+  const t = state.tickets.find(x => x.id === solving), note = el("solveNote").value.trim(), by = el("solveBy").value.trim();
+  if (!t) { closeSolve(); return; }
+  if (!note || !by) { showError("Write what was done and who did it."); return; }
+  const edit = t.status === "Solved", down = edit ? null : hallStillDown(t);
+  t.solution = note; t.solvedBy = by;
+  lsSet("10star_cmms_tech", by); // filled in next time
+  if (!edit) { t.status = "Solved"; t.solvedAt = todayStr(); }
+  pushOp("updateTicket", Object.assign({ id: t.id, solution: note, solvedBy: by }, edit ? {} : { status: "Solved" }), null, { resync: true });
+  if (down && el("solveUp").checked) {
+    down.status = "Active";
+    pushOp("editScreen", { prjId: down.prjId, fields: { status: "Active" } }, null, { resync: true });
+  }
+  saveState(); closeSolve(); renderAll();
+  showToast(edit ? `${t.id}: note saved` : `${t.id}: Solved`);
 }
 function setTicketStatus(id, status) {
   const t = state.tickets.find(x => x.id === id);
@@ -1359,8 +1452,8 @@ const CHECKLISTS = {
 CHECKLISTS["Parts Swapping"] = ["Power Down & Lock-Out Done Before Removal", "ESD Protection Used When Handling Parts", "Serial Numbers of Both Items Verified", "Cables / Connections Re-checked After Swap", "Power-On Test & Test Pattern / Test DCP OK", "Both Halls Confirmed Working"];
 
 const SWAP_FIELDS = {
-  projector: ["prjMake", "prjModel", "prjSerial", "prjFw", "lightType", "ratedHrs", "runtimeHrs"],
-  server: ["srvMake", "srvModel", "srvSerial", "srvFw"],
+  projector: ["prjMake", "prjModel", "prjSerial", "prjSw", "prjFw", "lightType", "ratedHrs", "runtimeHrs"],
+  server: ["srvMake", "srvModel", "srvSerial", "srvSw", "srvFw"],
   lamp: ["runtimeHrs"]
 };
 const SWAP_LABEL = { projector: "Projector", server: "Media server", lamp: "Lamp / light source", other: "Part" };
@@ -1532,7 +1625,8 @@ async function syncFromSheet(full) {
       screenNum: Number(r.screenNum), ratedHrs: Number(r.ratedHrs), runtimeHrs: Number(r.runtimeHrs),
       seats: Number(r.seats), srvSerial: String(r.srvSerial), prjSerial: String(r.prjSerial),
       srvFw: String(r.srvFw), prjFw: String(r.prjFw), notes: String(r.notes || ""), status: r.status || "Active"
-    }, r.audio === undefined || r.hfr === undefined ? {} : { audio: String(r.audio), hfr: String(r.hfr) }));
+    }, r.audio === undefined || r.hfr === undefined ? {} : { audio: String(r.audio), hfr: String(r.hfr) },
+      Object.fromEntries(["srvSw", "prjSw", "threeD", "bright3D", "screenType", "dbox", "masking", "owner"].filter(k => r[k] !== undefined).map(k => [k, String(r[k])]))));
     state.logs = j.logs.map(l => Object.assign({}, l, {
       hours: Number(l.hours), cost: Number(l.cost || 0), fl: String(l.fl), temp: String(l.temp),
       notes: String(l.notes || "-"),
@@ -2298,13 +2392,13 @@ function renderKdmPreview() {
   document.getElementById("kdmBranchMeta").innerHTML = `
     <strong>${esc(b.name)} (${esc(b.code)})</strong><br>
     ${esc(b.city)}, ${esc(b.state)} ${esc(b.zip)}<br>
-    Contact: ${esc(b.contact)} (${esc(b.email)})<br>
-    KDM delivery email: <strong style="color:${b.kdmEmail ? "var(--green)" : "var(--amber)"};">${esc(b.kdmEmail) || "missing. Click Update KDM email"}</strong>
+    ${b.address ? esc(b.address) + "<br>" : ""}Contact: ${esc(b.contact)}${b.phone && b.phone !== "-" ? ", " + esc(b.phone) : ""} (${esc(b.email)})<br>
+    KDM delivery email: <strong style="color:${b.kdmEmail ? "var(--green)" : "var(--amber)"};">${esc(b.kdmEmail) || "missing. Click Edit cinema details"}</strong>
   `;
 
   const gaps = kdmGaps(halls), miss = t => `<span class="badge badge-warn">${t}</span>`;
   document.getElementById("kdmGaps").innerHTML = !kdmColumns() ? "Audio and HFR can be filled in after the new Apps Script is deployed and you sign in again."
-    : gaps.length ? `<strong>${plural(gaps.length, "hall")} with missing details.</strong> Click Edit details on the hall to fill them in.` : "";
+    : (gaps.length ? `<strong>Missing details.</strong> ${gaps.map(esc).join(". ")}. Click Edit details on a hall to fill them in.` : "") + (tcnColumns() ? "" : " 3D type, screen type, masking and other studio details can be filled in after Apps Script v12 is deployed and you sign in again.");
   document.getElementById("kdmPreviewBody").innerHTML = halls.map(s => `
     <tr>
       <td>Screen ${esc(s.screenNum)}</td>
@@ -2313,7 +2407,7 @@ function renderKdmPreview() {
       <td>${esc(s.srvFw)}</td>
       <td>${esc(s.prjMake)} ${esc(s.prjModel)}</td>
       <td>${noSerial(s.prjSerial) ? miss("Missing") : esc(s.prjSerial)}</td>
-      <td>${esc(s.seats)} seats, ${noRatio(s.ratio) ? miss("Ratio not set") : esc(s.ratio)}<br>${s.audio ? "Audio " + esc(s.audio) : miss("Audio not set")} ${s.hfr ? "HFR " + esc(s.hfr) : miss("HFR not set")}</td>
+      <td>${esc(s.seats)} seats, ${noRatio(s.ratio) ? miss("Ratio not set") : esc(s.ratio)}<br>${s.audio ? "Audio " + esc(s.audio) : miss("Audio not set")} ${s.hfr ? "HFR " + esc(s.hfr) : miss("HFR not set")}${s.threeD || s.screenType || s.masking || s.dbox ? `<br><span style="font-size:12px;color:var(--muted);">${[s.threeD && "3D " + s.threeD, s.screenType && s.screenType + " screen", s.dbox && "D-BOX " + s.dbox, s.masking && "Masking " + s.masking].filter(Boolean).map(esc).join(", ")}</span>` : ""}</td>
       <td class="act"><button class="btn-secondary btn-sm" data-p="${esc(s.prjId)}" onclick="openFleetEdit(this.dataset.p, kdmColumns() ? 'flAudio' : 'flSrvSerial')">Edit details</button></td>
     </tr>
   `).join("");
@@ -2321,18 +2415,16 @@ function renderKdmPreview() {
 }
 
 const noSerial = v => !String(v || "").trim() || /^missing$/i.test(String(v).trim());
-const noRatio = v => !String(v || "").trim() || /^pending$/i.test(String(v).trim());
-// What a studio needs but the registry does not have yet, one line per hall.
+const notFilled = v => /^\s*(-|pending|missing)?\s*$/i.test(String(v === undefined || v === null ? "" : v)); // words used in the sheet for "not known yet"
+const noRatio = notFilled;
+// What a studio needs but the registry does not have yet. Something missing in every hall is listed once.
 function kdmGaps(halls) {
-  return halls.map(s => {
-    const g = [];
-    if (noSerial(s.srvSerial)) g.push("server serial");
-    if (noSerial(s.prjSerial)) g.push("projector serial");
-    if (noRatio(s.ratio)) g.push("aspect ratio");
-    if (!s.audio) g.push("audio");
-    if (!s.hfr) g.push("HFR");
-    return g.length ? `${s.hallId}: ${g.join(", ")}` : "";
-  }).filter(Boolean);
+  const empty = notFilled;
+  const checks = [["server serial", s => noSerial(s.srvSerial)], ["projector serial", s => noSerial(s.prjSerial)], ["aspect ratio", s => noRatio(s.ratio)], ["audio", s => empty(s.audio)], ["HFR", s => empty(s.hfr)], ["install date", s => empty(s.installDate)]]
+    .concat(tcnColumns() ? [["3D type", s => empty(s.threeD)], ["screen type", s => empty(s.screenType)], ["D-BOX", s => empty(s.dbox)], ["masking", s => empty(s.masking)]] : []);
+  const all = halls.length > 1 ? checks.filter(c => halls.every(c[1])) : [], some = checks.filter(c => !all.includes(c));
+  return (all.length ? [`All ${halls.length} halls: ${all.map(c => c[0]).join(", ")}`] : [])
+    .concat(halls.map(s => { const g = some.filter(c => c[1](s)).map(c => c[0]); return g.length ? `${s.hallId}: ${g.join(", ")}` : ""; }).filter(Boolean));
 }
 
 // The PDF is made on this device. The two library files are loaded the first time the KDM section is opened.
@@ -2378,31 +2470,43 @@ async function downloadBranchKdmPDF() {
     doc.setDrawColor(...gold).setLineWidth(0.7).line(M, 29, W - M, 29);
   };
   top();
-  const info = [["Theatre name", b.name], ["Circuit code", b.code], ["City / State", [b.city, b.state].filter(Boolean).join(", ")],
-    ["KDM delivery email", b.kdmEmail], ["Branch email", b.email], ["Integrator", "Cine Technica"]];
+  const plain = v => notFilled(v) ? "" : pdfText(v);
+  const info = [["Theatre name", b.name], ["TCN", b.tcn], ["Circuit code", b.code], ["Contact name", b.contact],
+    ["Street address", b.address], ["City", b.city], ["State", b.state], ["Contact phone", b.phone],
+    ["KDM delivery email", b.kdmEmail], ["Postal code", b.zip], ["Country", b.country || "Malaysia"], ["Contact email", b.email]];
+  const rows = [0, 1, 2].map(r => info.slice(r * 4, r * 4 + 4).map(([k, v]) => ({ content: `${k}\n${plain(v)}`, k, v: plain(v) })));
+  if (plain(b.kdmNotes)) rows.push([{ content: `Notes\n${plain(b.kdmNotes)}`, k: "Notes", v: plain(b.kdmNotes), colSpan: 4 }]);
   doc.autoTable({
-    startY: 32, margin: { left: M, right: M }, theme: "plain",
-    body: [0, 1].map(r => info.slice(r * 3, r * 3 + 3).map(([k, v]) => ({ content: `${k}\n${pdfText(v)}`, k, v: pdfText(v) }))),
-    columnStyles: { 0: { cellWidth: 105 }, 1: { cellWidth: 95 } },
-    styles: { fontSize: 10, cellPadding: { top: 1.6, bottom: 1.6, left: 0, right: 4 }, textColor: 255 },
+    startY: 31, margin: { left: M, right: M }, theme: "plain", body: rows,
+    columnStyles: { 0: { cellWidth: 95 }, 1: { cellWidth: 52 }, 2: { cellWidth: 52 } },
+    styles: { fontSize: 9.5, cellPadding: { top: 1.3, bottom: 1.3, left: 0, right: 4 }, textColor: 255 },
     didDrawCell: d => { // small grey label, value under it
       const c = d.cell.raw;
-      doc.setFont("helvetica", "normal").setFontSize(8).setTextColor(...grey).text(c.k, d.cell.x, d.cell.y + 4.2);
-      doc.setFont("helvetica", "bold").setFontSize(10).setTextColor(...navy).text(doc.splitTextToSize(c.v, d.cell.width - 4), d.cell.x, d.cell.y + 8.8);
+      doc.setFont("helvetica", "normal").setFontSize(7.5).setTextColor(...grey).text(c.k, d.cell.x, d.cell.y + 3.6);
+      doc.setFont("helvetica", "bold").setFontSize(9.5).setTextColor(...navy).text(doc.splitTextToSize(c.v, d.cell.width - 4), d.cell.x, d.cell.y + 7.9);
     },
     willDrawCell: d => { d.cell.text = []; }
   });
-  const join = (m, n) => pdfText(String(n || "").toLowerCase().startsWith(String(m || "").toLowerCase()) ? n : `${m} ${n}`); // no "Dolby Dolby IMS2000"
-  doc.autoTable({
-    startY: doc.lastAutoTable.finalY + 4, margin: { left: M, right: M, top: 34, bottom: 16 }, theme: "grid", showHead: "everyPage", rowPageBreak: "avoid",
-    head: [["Screen", "Media server", "Server serial", "Server firmware", "Projector", "Projector serial", "Projector firmware", "Audio", "Seats", "Ratio", "HFR"]],
-    body: halls.map(s => [s.screenNum, join(s.srvMake, s.srvModel), noSerial(s.srvSerial) ? "" : s.srvSerial, s.srvFw, join(s.prjMake, s.prjModel), noSerial(s.prjSerial) ? "" : s.prjSerial, s.prjFw, s.audio, s.seats, noRatio(s.ratio) ? "" : s.ratio, s.hfr].map(pdfText)),
-    styles: { font: "helvetica", fontSize: 9, cellPadding: 2.2, textColor: navy, lineColor: [205, 213, 228], lineWidth: 0.2, valign: "middle", overflow: "linebreak" },
-    headStyles: { fillColor: navy, textColor: 255, fontStyle: "bold", fontSize: 8.5 },
+  const day = v => { // 25 Aug 2022, so day and month are never mixed up
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ""));
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : plain(v);
+  };
+  const table = (startY, head, body, columnStyles) => doc.autoTable({
+    startY, margin: { left: M, right: M, top: 34, bottom: 16 }, theme: "grid", showHead: "everyPage", rowPageBreak: "avoid", head, body,
+    styles: { font: "helvetica", fontSize: 8.5, cellPadding: 1.7, textColor: navy, lineColor: [205, 213, 228], lineWidth: 0.2, valign: "middle", overflow: "linebreak" },
+    headStyles: { fillColor: navy, textColor: 255, fontStyle: "bold", fontSize: 8, lineColor: [70, 86, 120] },
     alternateRowStyles: { fillColor: [245, 247, 251] },
-    columnStyles: { 0: { halign: "center", fontStyle: "bold", cellWidth: 15 }, 2: { fontStyle: "bold" }, 5: { fontStyle: "bold" }, 8: { halign: "right", cellWidth: 14 }, 9: { cellWidth: 16 }, 10: { cellWidth: 13 } },
-    didDrawPage: d => { if (d.pageNumber > 1) top(); }
+    columnStyles: Object.assign({ 0: { halign: "center", fontStyle: "bold", cellWidth: 15 } }, columnStyles),
+    didDrawPage: d => { if (doc.getCurrentPageInfo().pageNumber > 1 && !topped.has(doc.getCurrentPageInfo().pageNumber)) { topped.add(doc.getCurrentPageInfo().pageNumber); top(); } }
   });
+  const topped = new Set(), group = (t, n) => ({ content: t, colSpan: n, styles: { halign: "center" } }), first = { content: "Screen", rowSpan: 2, styles: { halign: "center", valign: "middle" } };
+  table(doc.lastAutoTable.finalY + 3,
+    [[first, group("Server (media block)", 5), group("Projector", 5)], ["Make", "Model", "Serial", "Software version", "Firmware version", "Make", "Model", "Serial", "Software version", "Firmware version"]],
+    halls.map(s => [s.screenNum, s.srvMake, s.srvModel, noSerial(s.srvSerial) ? "" : s.srvSerial, s.srvSw, s.srvFw, s.prjMake, s.prjModel, noSerial(s.prjSerial) ? "" : s.prjSerial, s.prjSw, s.prjFw].map(plain)),
+    { 3: { fontStyle: "bold" }, 8: { fontStyle: "bold" } });
+  table(doc.lastAutoTable.finalY + 5,
+    [[first, group("Auditorium", 11)], ["3D type", "Screen type", "3D brightness", "Audio", "Seats", "D-BOX", "Ratio", "Masking", "Integrator / owner", "Installed", "HFR"]],
+    halls.map(s => [s.screenNum, s.threeD, s.screenType, s.bright3D, s.audio, s.seats, s.dbox, noRatio(s.ratio) ? "" : s.ratio, s.masking, s.owner || "Cine Technica", day(s.installDate), s.hfr].map(plain)), {});
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i).setFont("helvetica", "normal").setFontSize(8).setTextColor(...grey);
@@ -2438,18 +2542,39 @@ function triggerDownload(content, filename) {
   URL.revokeObjectURL(url);
 }
 
-function editBranchKdmEmail() {
-  const code = document.getElementById("kdmBranchSelect").value;
-  const b = state.branches.find(x => x.code === code);
-  if (!b) return;
-  const val = prompt(`Enter KDM delivery email for ${b.name} (${b.code}):`, b.kdmEmail || `kdm${b.code.toLowerCase()}@10star.com.my`);
-  if (val !== null) {
-    b.kdmEmail = val.trim();
-    saveState();
-    pushOp("updateBranch", { code: b.code, fields: { kdmEmail: b.kdmEmail } });
-    renderAll();
-    showToast(`Updated ${b.code} KDM email!`);
-  }
+// Cinema details for the KDM sheet. Fields marked tcn need the newest Apps Script.
+const BRANCH_MAP = { kdmEmail: "brKdm", contact: "brContact", phone: "brPhone", email: "brEmail", address: "brAddress", zip: "brZip", country: "brCountry", tcn: "brTcn", kdmNotes: "brNotes" };
+let branchEditing = "";
+function openBranchEdit() {
+  const b = state.branches.find(x => x.code === document.getElementById("kdmBranchSelect").value);
+  if (!b) { showError("Choose a branch first."); return; }
+  branchEditing = b.code;
+  document.getElementById("branchEditTitle").textContent = `Cinema details: ${b.name}`;
+  document.querySelectorAll("#branchModal .tcn-col").forEach(n => { n.style.display = tcnColumns() ? "" : "none"; });
+  Object.keys(BRANCH_MAP).forEach(k => { const v = b[k] === undefined || b[k] === null ? "" : String(b[k]); document.getElementById(BRANCH_MAP[k]).value = v.trim() === "-" ? "" : v; });
+  modalOpener = document.activeElement; document.getElementById("branchModal").style.display = "flex";
+  setTimeout(() => document.getElementById("brKdm").focus(), 30);
+}
+function closeBranchEdit() {
+  document.getElementById("branchModal").style.display = "none";
+  if (modalOpener && document.contains(modalOpener)) modalOpener.focus();
+  modalOpener = null;
+}
+function saveBranch(e) {
+  e.preventDefault();
+  const b = state.branches.find(x => x.code === branchEditing), f = {};
+  if (!b) { closeBranchEdit(); return; }
+  Object.keys(BRANCH_MAP).forEach(k => {
+    if (!tcnColumns() && ["address", "zip", "country", "tcn", "kdmNotes"].includes(k)) return;
+    const v = val(BRANCH_MAP[k]).trim(), was = b[k] === undefined || b[k] === null || String(b[k]).trim() === "-" ? "" : String(b[k]);
+    if (v !== was) f[k] = v;
+  });
+  if (!Object.keys(f).length) { closeBranchEdit(); showToast("No changes"); return; }
+  Object.assign(b, f);
+  saveState();
+  pushOp("updateBranch", { code: b.code, fields: f });
+  closeBranchEdit(); renderAll();
+  showToast(`Saved ${b.code} details`);
 }
 
 function openBranchInRegistry(code) {
@@ -2720,6 +2845,7 @@ function doInstall(g, c) {
       (same ? `Same serial as the current unit (returning unit).` : `Old unit (${old.make} ${old.model}, S/N ${old.serial}) goes to: ${oldTo.location}`) +
       `\n\nThis updates the registry for ${x.hallId}. Continue?`)) return;
   Object.keys(map).forEach(k => { if (unit[k] !== undefined && unit[k] !== "") x[map[k]] = unit[k]; });
+  if (!same && tcnColumns()) x[g === "projector" ? "prjSw" : "srvSw"] = "";
   const common = { date: c.date, assetType: assetLabel(g), reason: c.reason, tech: c.tech, notes: c.notes };
   addLocalMovement(Object.assign({ id: tmpMoveId("i") }, common, { make: unit.make, model: unit.model, serial, fromBranch: from.branch, fromLocation: from.location, toBranch: x.branch, toLocation: x.hallId, moveType: "Install / Replacement" }));
   if (!same) addLocalMovement(Object.assign({ id: tmpMoveId("r") }, common, { make: old.make, model: old.model, serial: old.serial, fromBranch: x.branch, fromLocation: x.hallId, toBranch: oldTo.branch, toLocation: oldTo.location, moveType: "Removed from hall" }));
@@ -2826,17 +2952,25 @@ let fleetMode = "edit", fleetPrjId = "";
 const FLEET_MAP = {
   prjMake: "flPrjMake", prjModel: "flPrjModel", prjSerial: "flPrjSerial", prjFw: "flPrjFw", lightType: "flLight",
   ratedHrs: "flRated", runtimeHrs: "flRuntime", srvMake: "flSrvMake", srvModel: "flSrvModel", srvSerial: "flSrvSerial", srvFw: "flSrvFw",
-  seats: "flSeats", ratio: "flRatio", audio: "flAudio", hfr: "flHfr", installDate: "flInstall", status: "flStatus", notes: "flNotes"
+  seats: "flSeats", ratio: "flRatio", audio: "flAudio", hfr: "flHfr", srvSw: "flSrvSw", prjSw: "flPrjSw",
+  threeD: "fl3d", bright3D: "flBright", screenType: "flScreenType", dbox: "flDbox", masking: "flMasking", owner: "flOwner", installDate: "flInstall", status: "flStatus", notes: "flNotes"
 };
 const FLEET_NUM = ["ratedHrs", "runtimeHrs", "seats"];
 
 // The audio and hfr columns are added to the Screens tab by the current Apps Script. Until it is deployed they can not be saved.
 const kdmColumns = () => state.screens.some(x => x.audio !== undefined && x.hfr !== undefined);
+const tcnColumns = () => state.screens.some(x => x.threeD !== undefined);
+const KDM_SHARED = ["audio", "hfr", "threeD", "bright3D", "screenType", "dbox", "masking", "owner"]; // usually the same in the whole cinema
 function fleetFill(x) {
+  document.querySelectorAll("#fleetModal .tcn-col").forEach(n => { n.style.display = tcnColumns() ? "" : "none"; });
+  const others = x ? state.screens.filter(y => y.branch === x.branch && y !== x).length : 0;
+  document.getElementById("flAll").checked = false;
+  document.getElementById("flAllText").textContent = `Also use these KDM details for the other ${plural(others, "hall")} of ${x ? x.branch : ""}. Boxes that are not filled in are not copied.`;
   document.querySelectorAll(".kdm-col").forEach(n => { n.style.display = kdmColumns() ? "" : "none"; });
   Object.keys(FLEET_MAP).forEach(k => {
     let v = x ? x[k] : (k === "status" ? "Active" : k === "runtimeHrs" ? 0 : k === "ratio" ? "Scope" : k === "lightType" ? "Laser" : "");
     if (v === undefined || v === null || v === "MISSING") v = "";
+    if (k === "audio") document.getElementById("flAllWrap").style.display = others && kdmColumns() ? "flex" : "none";
     const box = document.getElementById(FLEET_MAP[k]);
     if (box.tagName === "SELECT") { // a value typed in the sheet that is not in the list (for example Pending) stays visible and is not changed
       box.querySelectorAll("[data-extra]").forEach(o => o.remove());
@@ -2907,6 +3041,8 @@ function closeFleetModal() {
 }
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && document.getElementById("fleetModal").style.display === "flex") closeFleetModal();
+  if (e.key === "Escape" && document.getElementById("solveModal").style.display === "flex") closeSolve();
+  if (e.key === "Escape" && document.getElementById("branchModal").style.display === "flex") closeBranchEdit();
   if (e.key === "Escape" && document.getElementById("homeModal").style.display === "flex") closeHome();
   if (e.key === "Escape" && document.getElementById("lampModal").style.display === "flex") closeLampModal();
   if (e.key === "Escape" && document.getElementById("ticketModal").style.display === "flex") closeTicket();
@@ -2947,12 +3083,19 @@ function saveFleet(e) {
     });
     if (f.runtimeHrs === "") delete changes.runtimeHrs;
     if (changes.prjSerial === "") changes.prjSerial = "MISSING"; // keeps the "missing serial" audit working
-    if (!Object.keys(changes).length) { closeFleetModal(); showToast("No changes"); return; }
-    Object.assign(x, changes);
+    const jobs = [[x, changes]];
+    if (document.getElementById("flAll").checked) state.screens.filter(y => y.branch === x.branch && y !== x).forEach(y => {
+      const c = {};
+      KDM_SHARED.forEach(k => { if (f[k] && y[k] !== undefined && f[k] !== String(y[k])) c[k] = f[k]; });
+      jobs.push([y, c]);
+    });
+    const todo = jobs.filter(j => Object.keys(j[1]).length);
+    if (!todo.length) { closeFleetModal(); showToast("No changes"); return; }
+    todo.forEach(([y, c]) => Object.assign(y, c));
     saveState();
-    pushOp("editScreen", { prjId: x.prjId, fields: changes });
+    todo.forEach(([y, c]) => pushOp("editScreen", { prjId: y.prjId, fields: c }));
     closeFleetModal(); renderAll();
-    showToast(`Saved ${Object.keys(changes).length} change(s) for ${x.hallId}`);
+    showToast(todo.length === 1 ? `Saved ${Object.keys(todo[0][1]).length} change(s) for ${todo[0][0].hallId}` : `Saved for ${todo.length} halls of ${x.branch}`);
     return;
   }
   const code = val("flBranch"), n = Number(val("flScreenNum"));

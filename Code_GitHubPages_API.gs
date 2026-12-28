@@ -16,26 +16,29 @@
  */
 // Shown at the bottom of the portal. Set it to the number Google gives the new deployment
 // (Deploy > Manage deployments shows the last one; the next is one higher).
-const SCRIPT_VERSION = '11';
+const SCRIPT_VERSION = '12';
 
 const ADMIN_PASSWORD = ''; // password for the IT Administrator role, at least 8 characters
 const ALERT_EMAIL = ''; // your Outlook address, e.g. 'name@company.com'. Separate two or more with a comma.
 
 const SCREEN_EDITABLE = ['prjSerial', 'prjFw', 'srvSerial', 'srvFw', 'status', 'runtimeHrs', 'notes'];
-const BRANCH_EDITABLE = ['kdmEmail', 'contact', 'phone', 'email'];
+const BRANCH_EDITABLE = ['kdmEmail', 'contact', 'phone', 'email', 'zip', 'tcn', 'address', 'country', 'kdmNotes'];
 
 // Fleet editing (Screens tab). IDs, branch and screen number can not be changed after a screen is created.
 const FLEET_EDITABLE = ['srvMake', 'srvModel', 'srvSerial', 'srvFw', 'prjMake', 'prjModel', 'prjSerial', 'prjFw',
-  'lightType', 'ratedHrs', 'runtimeHrs', 'seats', 'ratio', 'installDate', 'notes', 'status', 'audio', 'hfr'];
-const TEXT_FIELDS = ['srvSerial', 'srvFw', 'prjSerial', 'prjFw', 'installDate', 'notes', 'ratio', 'audio', 'hfr'];
+  'lightType', 'ratedHrs', 'runtimeHrs', 'seats', 'ratio', 'installDate', 'notes', 'status',
+  'audio', 'hfr', 'srvSw', 'prjSw', 'threeD', 'bright3D', 'screenType', 'dbox', 'masking', 'owner'];
+const TEXT_FIELDS = ['srvSerial', 'srvFw', 'prjSerial', 'prjFw', 'installDate', 'notes', 'ratio',
+  'audio', 'hfr', 'srvSw', 'prjSw', 'threeD', 'bright3D', 'screenType', 'dbox', 'masking', 'owner',
+  'kdmEmail', 'contact', 'phone', 'email', 'zip', 'tcn', 'address', 'country', 'kdmNotes', 'solution', 'solvedBy'];
 const NUM_FIELDS = ['ratedHrs', 'runtimeHrs', 'seats', 'screenNum'];
 const LIGHT_TYPES = ['Laser', 'Xenon', 'Dual'];
 const STATUSES = ['Active', 'Needs Attention', 'Down / Awaiting Parts'];
 
 // Columns of the Screens tab that move between two halls in a Parts Swap
 const SWAP_FIELDS = {
-  projector: ['prjMake', 'prjModel', 'prjSerial', 'prjFw', 'lightType', 'ratedHrs', 'runtimeHrs'],
-  server: ['srvMake', 'srvModel', 'srvSerial', 'srvFw'],
+  projector: ['prjMake', 'prjModel', 'prjSerial', 'prjSw', 'prjFw', 'lightType', 'ratedHrs', 'runtimeHrs'],
+  server: ['srvMake', 'srvModel', 'srvSerial', 'srvSw', 'srvFw'],
   lamp: ['runtimeHrs']
 };
 
@@ -106,7 +109,7 @@ function branchList_() { return read_('Branches').map(function (b) { return { co
 // Everything the signed-in person may see. Cinema Managers do not receive contacts, KDM emails or movements.
 function load_(user) {
   const admin = user.role === ROLE_ADMIN;
-  if (admin) addKdmColumns_();
+  if (admin) Object.keys(EXTRA_COLUMNS).forEach(addColumns_);
   const out = {
     ok: true,
     scriptVersion: SCRIPT_VERSION,
@@ -133,9 +136,15 @@ function load_(user) {
   return out;
 }
 
-// Adds the audio and hfr columns to the end of the Screens tab the first time IT signs in. Other columns are not touched.
-function addKdmColumns_() {
-  const need = ['audio', 'hfr'], sh = sheet_('Screens');
+// Columns added after the first version (KDM sheet details, what was done on a ticket). They are added to the end of the tab the first time IT signs in. Other columns are not touched.
+const EXTRA_COLUMNS = {
+  Screens: ['audio', 'hfr', 'srvSw', 'prjSw', 'threeD', 'bright3D', 'screenType', 'dbox', 'masking', 'owner'],
+  Branches: ['tcn', 'address', 'country', 'kdmNotes'],
+  Tickets: ['solution', 'solvedBy']
+};
+function addColumns_(name) {
+  if (name === 'Tickets' && !SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name)) return; // made on the first report, with all columns
+  const need = EXTRA_COLUMNS[name], sh = sheet_(name);
   const missing = function () { const h = headers_(sh).map(String); return need.filter(function (k) { return h.indexOf(k) < 0; }); };
   if (!missing().length) return;
   const lock = lock_();
@@ -500,6 +509,8 @@ function install_(d) {
   Object.keys(map).forEach(function (k) {
     if (u[k] !== undefined && u[k] !== null && u[k] !== '') setCell_(f, map[k], (k === 'ratedHrs' || k === 'runtimeHrs') ? Number(u[k]) : u[k]);
   });
+  // The software version of the old unit does not belong to a different new unit.
+  if (String(old.serial).trim().toLowerCase() !== String(u.serial).trim().toLowerCase()) setCell_(f, d.group === 'projector' ? 'prjSw' : 'srvSw', '');
   if (d.status) setCell_(f, 'status', d.status);
 
   const hallId = cell_(f, 'hallId'), branch = cell_(f, 'branch');
@@ -545,7 +556,7 @@ function move_(d) {
 
 // ---------- Problem tickets ----------
 const TICKET_HEADERS = ['id', 'createdAt', 'branch', 'hallId', 'prjId', 'type', 'severity', 'description',
-  'reporter', 'phone', 'status', 'updatedAt', 'solvedAt', 'emailed', 'ref'];
+  'reporter', 'phone', 'status', 'updatedAt', 'solvedAt', 'emailed', 'ref', 'solution', 'solvedBy'];
 const TICKET_SEVERITY = ['Show stopped', 'Show affected', 'Not urgent'];
 const TICKET_STATUS = ['Open', 'In progress', 'Solved'];
 
@@ -600,11 +611,16 @@ function addTicket_(d) {
 }
 
 function updateTicket_(d) {
-  if (TICKET_STATUS.indexOf(d.status) < 0) return { ok: false, error: 'Unknown ticket status: ' + d.status };
+  const time = now_(), f = { updatedAt: time };
+  if (d.status !== undefined) { // without a status only the note is changed
+    if (TICKET_STATUS.indexOf(d.status) < 0) return { ok: false, error: 'Unknown ticket status: ' + d.status };
+    f.status = d.status;
+    f.solvedAt = d.status === 'Solved' ? time : '';
+  }
+  if (d.solution !== undefined) f.solution = String(d.solution).trim().slice(0, 1000);
+  if (d.solvedBy !== undefined) f.solvedBy = String(d.solvedBy).trim().slice(0, 80);
   ticketSheet_();
-  const time = now_();
-  return updateRow_('Tickets', 'id', d.id, { status: d.status, updatedAt: time, solvedAt: d.status === 'Solved' ? time : '' },
-    ['status', 'updatedAt', 'solvedAt']);
+  return updateRow_('Tickets', 'id', d.id, f, ['status', 'updatedAt', 'solvedAt', 'solution', 'solvedBy']);
 }
 
 function html_(v) {
