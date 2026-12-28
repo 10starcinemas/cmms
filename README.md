@@ -124,6 +124,7 @@ Use it to track where each projector and media server has been. Pick a movement 
 
 - **Update delay:** a change from one branch can take up to 60 seconds to show on another. Press **Sync now** to refresh immediately.
 - **Same item, same moment:** if two people edit the same projector at nearly the same time, the later edit wins. Log rows are always kept.
+- **Records that arrive late.** A record typed without internet and sent later is always added to the history. If hours for that hall were typed later on another device, the hall keeps those and the portal says so. The time comes from the `typedAt` column, which Script v14 adds to the end of `Logs` the first time IT signs in.
 - **Hours are checked.** The portal asks before saving a reading that is lower than the last one, or that went up by more than about 16 hours a day since the last record.
 - **Audio and HFR for the KDM sheet** and the other studio details are kept in extra columns, which the script adds to the end of the tabs the first time IT signs in. `Screens`: `audio`, `hfr`, `srvSw`, `prjSw` (software versions), `threeD`, `bright3D`, `screenType`, `dbox`, `masking`, `owner`. `Branches`: `tcn`, `address`, `country`, `kdmNotes`. Fill them in with **Edit details** and **Edit cinema details**, or type them in the sheet. In **Edit details**, one tick copies the KDM details to every hall of that cinema. Software versions move with the unit in an exchange and are cleared when a different unit is installed.
 - **Changes are saved once.** If the connection drops and the portal sends a change again, the script recognises it and does not repeat it. It uses the `Processed` tab, which it creates by itself. Do not edit that tab.
@@ -141,7 +142,7 @@ Use it to track where each projector and media server has been. Pick a movement 
 
 ## Version numbers
 
-The bottom of the portal shows both versions, for example `Portal v2.9.2 | Script v13`.
+The bottom of the portal shows both versions, for example `Portal v2.9.3 | Script v14`.
 
 - **Portal** (`PORTAL_VERSION` in `index.html`) has three numbers. Raise the first for a big change (3.0.0), the second for a new feature (2.6.0) and the third for a small fix (2.5.1).
 - **Script** (`SCRIPT_VERSION` in the `.gs` file) is the version number Google shows in **Deploy > Manage deployments**. Set it before deploying. Versions up to 10 do not report a number, so the portal shows `Script v10 or earlier`.
@@ -150,6 +151,7 @@ The bottom of the portal shows both versions, for example `Portal v2.9.2 | Scrip
 
 | Portal | Date | Changes |
 |--------|------|---------|
+| 2.9.3 | 2026-12-28 | Script v14: a service record that arrives late no longer replaces newer lamp hours; records for unknown halls, wrong hours or statuses are refused; two records never get the same ID; serial numbers keep their zeros in a swap |
 | 2.9.2 | 2026-12-28 | Script v13: new columns that were added twice are read correctly and the empty double is removed at the next IT sign-in |
 | 2.9.1 | 2026-12-28 | Saved changes no longer jump back to old values when a refresh was already running; a message when the sheet did not keep a change |
 | 2.9.0 | 2026-12-28 | **Edit cinema details** also fills in the hall details for the KDM sheet, for all halls at once |
@@ -164,6 +166,27 @@ The bottom of the portal shows both versions, for example `Portal v2.9.2 | Scrip
 | 2.1.0 | 2026-12-27 | Cinema chosen at login; serials and Parts Swapping for IT only |
 | 2.0.0 | 2026-12-26 | Login for Cinema Manager and IT Administrator |
 | 1.x | 2026-12-24 to 26 | First portal, phone layout, lamp reminder, PM due dates, problem tickets |
+
+## AI staff and tests
+
+Five AI staff help to test, fix and release this portal. They work in Claude Code, in this repository. Type `/office` and then the job in your own words, for example `/office check the new version` or `/office lamp hours are wrong after a swap`.
+
+| Staff | Job | File |
+|-------|-----|------|
+| Aina, coordinator | Takes the job, gives it to the others, reports back | `.claude/skills/office/SKILL.md` |
+| Hafiz, bug tester | Runs the tests and tries to break the portal. Changes no portal files | `.claude/agents/hafiz-tester.md` |
+| Mei, fixer | Makes the smallest fix, with a test for it | `.claude/agents/mei-fixer.md` |
+| Ravi, QC reviewer | Checks the fix again, separately. Changes nothing | `.claude/agents/ravi-qc.md` |
+| Sofia, release officer | Version numbers, version history and deploy steps | `.claude/agents/sofia-release.md` |
+
+They work on a branch and never on `main`. You approve every release, and only you can deploy the Apps Script.
+
+The tests use a pretend Google Sheet with made-up halls (`tests/mock.js`), never the real one:
+
+```
+cd tests && npm install
+npm test
+```
 
 ## Troubleshooting
 

@@ -1103,9 +1103,9 @@ function labelCells(bodyId) {
 // ---------- Version ----------
 // Raise this with every change to this page and add a line to "Version history" in README.md.
 // Big change: 3.0.0. New feature: 2.6.0. Small fix: 2.5.1.
-const PORTAL_VERSION = "2.9.2";
+const PORTAL_VERSION = "2.9.3";
 // The Apps Script reports its own number (SCRIPT_VERSION in the .gs file) when the data loads.
-const NEEDS_SCRIPT = 13; // the Apps Script version this page is made for
+const NEEDS_SCRIPT = 14; // the Apps Script version this page is made for
 let scriptNo; // number of the Apps Script that answered last; 10 for the ones that do not report it
 function showVersion(script) {
   scriptNo = script === undefined ? undefined : Number(script) || 10;
@@ -1646,6 +1646,7 @@ async function flushQueue() {
         }
         setAside(op, res); needResync = true; q = getQueue(); continue;
       }
+      if (res.hoursKept) showError(`${opLabel(op)}: saved in the history. The hall keeps its newer lamp hours.`);
       const tmpIds = op.tempIds || (op.tempId ? [op.tempId] : []);
       const newIds = res.ids || (res.id ? [res.id] : []);
       if (tmpIds.length && newIds.length) {
@@ -1869,7 +1870,7 @@ function saveLampHours() {
     const log = {
       id: newLogId("-L" + i), date: todayStr(), prjId: s.prjId, hallId: s.hallId, model: `${s.prjMake} ${s.prjModel}`,
       cat: "Lamp Hours Update", hours: u.h, fl: "-", temp: "-", cost: 0, tech,
-      notes: u.h === was ? `Monthly check, hours unchanged at ${was} h` : `Monthly update, ${was} h to ${u.h} h`, checklist: []
+      notes: u.h === was ? `Monthly check, hours unchanged at ${was} h` : `Monthly update, ${was} h to ${u.h} h`, checklist: [], typedAt: Date.now()
     };
     state.logs.unshift(log);
     s.runtimeHrs = u.h;
@@ -2304,7 +2305,8 @@ function submitSwap(a, hoursInput, checked) {
 
   const mkLog = (x, before, suffix, c, fl, temp) => ({
     id: newLogId(suffix), date, prjId: x.prjId, hallId: x.hallId, model: `${x.prjMake} ${x.prjModel}`,
-    cat: "Parts Swapping", hours: Number(before.runtimeHrs), fl, temp, cost: c, tech, notes, checklist: checked
+    cat: "Parts Swapping", hours: Number(before.runtimeHrs), fl, temp, cost: c, tech, notes, checklist: checked,
+    typedAt: group === "server" ? undefined : Date.now() // a server swap does not change lamp hours
   });
   const logA = mkLog(a, A0, "-A", cost, document.getElementById("fBrightness").value || "-", document.getElementById("fTemp").value || "-");
   state.logs.unshift(logA);
@@ -2397,7 +2399,8 @@ function submitMaintenance(e) {
     cost: Number(document.getElementById("fCost").value || 0),
     tech: document.getElementById("fTech").value,
     notes: noteText || "-",
-    checklist: checked
+    checklist: checked,
+    typedAt: Date.now() // the script uses it to see which hours are newer
   };
 
   state.logs.unshift(newLog);

@@ -1,0 +1,13 @@
+{
+  "name": "10star-cmms-tests",
+  "private": true,
+  "scripts": {
+    "test": "node backend.test.js && node portal.test.js",
+    "backend": "node backend.test.js",
+    "portal": "node portal.test.js"
+  },
+  "devDependencies": {
+    "axe-core": "4.10.2",
+    "playwright": "1.63.0"
+  }
+}

@@ -16,7 +16,7 @@
  */
 // Shown at the bottom of the portal. Set it to the number Google gives the new deployment
 // (Deploy > Manage deployments shows the last one; the next is one higher).
-const SCRIPT_VERSION = '13';
+const SCRIPT_VERSION = '14';
 
 const ADMIN_PASSWORD = ''; // password for the IT Administrator role, at least 8 characters
 const ALERT_EMAIL = ''; // your Outlook address, e.g. 'name@company.com'. Separate two or more with a comma.
@@ -136,11 +136,12 @@ function load_(user) {
   return out;
 }
 
-// Columns added after the first version (KDM sheet details, what was done on a ticket). They are added to the end of the tab the first time IT signs in. Other columns are not touched.
+// Columns added after the first version (KDM sheet details, what was done on a ticket, when a record was typed). They are added to the end of the tab the first time IT signs in. Other columns are not touched.
 const EXTRA_COLUMNS = {
   Screens: ['audio', 'hfr', 'srvSw', 'prjSw', 'threeD', 'bright3D', 'screenType', 'dbox', 'masking', 'owner'],
   Branches: ['tcn', 'address', 'country', 'kdmNotes'],
-  Tickets: ['solution', 'solvedBy']
+  Tickets: ['solution', 'solvedBy'],
+  Logs: ['typedAt']
 };
 function addColumns_(name) {
   if (name === 'Tickets' && !SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name)) return; // made on the first report, with all columns
@@ -262,9 +263,24 @@ function addLog_(d) {
   // One day of room, for phones whose clock is slightly ahead.
   const limit = Utilities.formatDate(new Date(Date.now() + 86400000), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
   if (String((d.log || {}).date || '').slice(0, 10) > limit) return { ok: false, error: 'The service date can not be in the future' };
-  const id = appendLog_(d.log || {});
-  updateRow_('Screens', 'prjId', d.prjId, { runtimeHrs: d.runtimeHrs, status: d.status, prjFw: d.prjFw }, SCREEN_EDITABLE);
+  const l = d.log || {}, bad = function (v) { return v === '' || v === null || isNaN(Number(v)) || Number(v) < 0; };
+  if (!findScreenRow_(d.prjId)) return { ok: false, error: 'Hall not found: ' + d.prjId };
+  if (bad(l.hours) || (d.runtimeHrs !== undefined && bad(d.runtimeHrs))) return { ok: false, error: 'Hours must be a number (0 or more)' };
+  if (d.status && STATUSES.indexOf(d.status) < 0) return { ok: false, error: 'Unknown status: ' + d.status };
+  // A record that was typed offline and arrives late is kept in the history, but does not replace hours typed after it.
+  const typed = typedAt_(l.typedAt);
+  const newer = d.runtimeHrs !== undefined && typed !== '' && read_('Logs').some(function (x) {
+    return String(x.prjId) === String(d.prjId) && String(x.typedAt || '') > typed;
+  });
+  const id = appendLog_(l);
+  updateRow_('Screens', 'prjId', d.prjId, { runtimeHrs: newer ? undefined : d.runtimeHrs, status: d.status, prjFw: d.prjFw }, SCREEN_EDITABLE);
+  if (newer) return { ok: true, id: id, hoursKept: true }; // the portal tells the person
   return { ok: true, id: id };
+}
+
+// When a record was typed on the phone (sent as a number), as text in Malaysian time. A clock that is ahead counts as now.
+function typedAt_(ms) {
+  return Number(ms) > 0 ? Utilities.formatDate(new Date(Math.min(Number(ms), Date.now())), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd HH:mm:ss') : '';
 }
 
 // Adds one row to the Logs tab and returns its new ID
@@ -272,11 +288,18 @@ function appendLog_(l) {
   const sh = sheet_('Logs');
   const headers = headers_(sh);
   const year = new Date().getFullYear();
-  const id = 'MNT-' + year + '-' + String(Math.max(sh.getLastRow(), 1)).padStart(4, '0');
+  // One more than the highest number used, so deleting a row by hand never gives the same ID twice.
+  const n = sh.getLastRow() - 1;
+  let max = 0;
+  (n > 0 ? sh.getRange(2, headers.indexOf('id') + 1, n, 1).getValues() : []).forEach(function (r) {
+    const m = /^MNT-\d{4}-(\d+)$/.exec(String(r[0]));
+    if (m) max = Math.max(max, Number(m[1]));
+  });
+  const id = 'MNT-' + year + '-' + String(max + 1).padStart(4, '0');
   const rec = {
     id: id, date: l.date, prjId: l.prjId, hallId: l.hallId, model: l.model, cat: l.cat,
     hours: Number(l.hours), fl: l.fl, temp: l.temp, cost: Number(l.cost || 0), tech: l.tech,
-    notes: l.notes, checklist: (l.checklist || []).join(' | '),
+    notes: l.notes, checklist: (l.checklist || []).join(' | '), typedAt: typedAt_(l.typedAt),
     loggedAt: Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd HH:mm:ss')
   };
   const row = headers.map(function (h) { return rec[h] === undefined ? '' : rec[h]; });
@@ -327,7 +350,9 @@ function swap_(d) {
   [ra, rb].forEach(function (r) {
     cols.forEach(function (f) {
       const c = col(f);
-      if (c >= 0) sh.getRange(r + 1, c + 1).setValue(values[r][c]);
+      let v = values[r][c];
+      if (v instanceof Date) v = Utilities.formatDate(v, 'Asia/Kuala_Lumpur', 'yyyy-MM-dd'); // firmware that Sheets took for a date
+      if (c >= 0) writeCell_(sh, r + 1, c + 1, f, v);
     });
   });
 
