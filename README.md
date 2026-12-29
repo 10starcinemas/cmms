@@ -94,6 +94,17 @@ Five wrong passwords lock new IT sign-ins for 15 minutes. Signing in needs the i
 | Studio KDM Export | Download a branch KDM sheet as a PDF with the details studios ask for (TCN form). **Edit cinema details** changes the KDM email, contact, address and TCN, and the details that are the same in every hall (audio, HFR, 3D, screen type, D-BOX, masking, ratio, install date, owner). Missing details are listed before the download and left blank in the file |
 | Asset Movement | Record and list every projector / media server movement between halls, branches, storage and vendors (see below) |
 
+## Hall QR tags
+
+A QR tag opens the portal on one hall, with the choice to report a problem or log a service.
+
+- **What the QR code holds:** the address of this page and the hall code, for example `https://10starcinemas.github.io/cmms/?hall=AAA-H01`. Nothing else. Never put the System link, a password, a serial number or a contact in it.
+- **Print beside it:** cinema name, hall number, hall code (in case the QR code is damaged) and the IT phone number.
+- **Where:** on the wall or pedestal in the projection booth, not on the projector. The code belongs to the hall, so it stays right after an exchange.
+- **Signing in** works as always. A tag gives no access by itself.
+- **iPhone with the home screen icon:** the camera app opens the tag in Safari, which has its own sign-in. Use **Scan QR tag** in the service form or the problem report instead. The browser asks for the camera once.
+- An unfinished form of another hall is never moved to the scanned hall. The portal asks whether to continue it or start a new one.
+
 ## Editing the fleet
 
 You do not need to open the Google Sheet to change the `Screens` tab.
@@ -142,7 +153,7 @@ Use it to track where each projector and media server has been. Pick a movement 
 
 ## Version numbers
 
-The bottom of the portal shows both versions, for example `Portal v2.9.4 | Script v15`.
+The bottom of the portal shows both versions, for example `Portal v2.10.0 | Script v15`.
 
 - **Portal** (`PORTAL_VERSION` in `index.html`) has three numbers. Raise the first for a big change (3.0.0), the second for a new feature (2.6.0) and the third for a small fix (2.5.1).
 - **Script** (`SCRIPT_VERSION` in the `.gs` file) is the version number Google shows in **Deploy > Manage deployments**. Set it before deploying. Versions up to 10 do not report a number, so the portal shows `Script v10 or earlier`.
@@ -151,6 +162,7 @@ The bottom of the portal shows both versions, for example `Portal v2.9.4 | Scrip
 
 | Portal | Date | Changes |
 |--------|------|---------|
+| 2.10.0 | 2026-12-29 | Hall QR tags: scan a tag to report a problem or log a service for that hall; **Scan QR tag** buttons in both forms. No script change |
 | 2.9.4 | 2026-12-28 | Script v15: an open form no longer puts an old serial number back; a problem report that is changed and sent again updates its ticket; a late Parts Swapping record no longer replaces newer lamp hours; a page left open for days uses today's date; a wrong phone clock no longer makes new hours ignored; swaps with a future date, unknown status or wrong hours are refused |
 | 2.9.3 | 2026-12-28 | Script v14: a service record that arrives late no longer replaces newer lamp hours; records for unknown halls, wrong hours or statuses are refused; two records never get the same ID; serial numbers keep their zeros in a swap |
 | 2.9.2 | 2026-12-28 | Script v13: new columns that were added twice are read correctly and the empty double is removed at the next IT sign-in |

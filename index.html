@@ -241,6 +241,9 @@
     .tk-note { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; margin-bottom: 14px; }
     .tk-dup { border-color: var(--warn-t); color: var(--warn-t); margin-bottom: 0; }
     .tk-note[hidden] { display: none; }
+    .cam-btn { align-self: flex-start; margin-top: 8px; }
+    #camVideo { display: block; width: 100%; height: min(56vh, 420px); object-fit: cover; border-radius: 10px; background: #000; }
+    .scan-facts { list-style: none; margin: 0 0 16px; padding: 0; line-height: 1.7; }
     /* Dialog, toast, footer */
     .modal-bg { position: fixed; inset: 0; background: rgba(3,8,20,0.8); z-index: 80; display: none; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow: auto; }
     .modal-card { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; padding: 22px; width: min(900px, 100%); animation: modalIn .16s ease-out; }
@@ -569,6 +572,7 @@
           <div class="form-group">
             <label>Scan / Select Projector QR Tag *</label>
             <select id="fProjector" required onchange="onProjectorSelect()"></select>
+            <button type="button" class="btn-secondary btn-sm cam-btn" onclick="openCam('service')">Scan QR tag</button>
           </div>
           <div class="form-group">
             <label>Auto-Linked Branch & Hall</label>
@@ -902,7 +906,7 @@
       <form onsubmit="sendTicket(event)" oninput="saveTicketDraft()" onchange="saveTicketDraft()">
         <div class="form-grid">
           <div class="form-group"><label for="tkBranch">Branch *</label><select id="tkBranch" required onchange="ticketRef = newTicketRef(); ticketHalls()"></select></div>
-          <div class="form-group"><label for="tkHall">Hall *</label><select id="tkHall" required onchange="ticketRef = newTicketRef(); ticketDup()"></select></div>
+          <div class="form-group"><label for="tkHall">Hall *</label><select id="tkHall" required onchange="ticketRef = newTicketRef(); ticketDup()"></select><button type="button" class="btn-secondary btn-sm cam-btn" onclick="openCam('ticket')">Scan QR tag</button></div>
           <div id="tkDup" hidden class="tk-note tk-dup" role="status" style="grid-column:1/-1;"></div>
           <div class="form-group" style="grid-column:1/-1;"><label for="tkType">What is the problem? *</label>
             <select id="tkType" required onchange="ticketRef = newTicketRef()"><option value="">Choose one</option><option>No picture</option><option>Picture quality (dark, blurry, wrong colour)</option><option>No sound or bad sound</option><option>Movie or KDM will not play</option><option>Projector error or alarm</option><option>Server or network</option><option>Something else</option></select></div>
@@ -976,6 +980,28 @@
       <p style="font-size:13px;color:var(--muted);margin-top:12px;">Serial numbers, seats, software and firmware belong to one hall. Use Edit details on that hall.</p>
       <div style="display:flex;gap:10px;margin-top:16px;"><button type="submit" class="btn-primary">Save</button><button type="button" class="btn-secondary" onclick="closeBranchEdit()">Cancel</button></div>
     </form>
+  </div>
+</div>
+
+<div class="modal-bg" id="scanModal" onclick="if(event.target===this)closeScan()">
+  <div class="modal-card" style="max-width:480px;" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+    <h2 id="scanTitle" class="section-title" style="margin:0 0 6px;" tabindex="-1"></h2>
+    <div id="scanBody"></div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button type="button" id="scanReport" class="btn-report" onclick="startReport(scanFor)">Report a problem</button>
+      <button type="button" id="scanService" class="btn-primary" onclick="startService(scanFor)">Log booth service</button>
+      <button type="button" id="scanCinema" class="btn-primary" onclick="scanChangeCinema()">Change cinema</button>
+      <button type="button" class="btn-secondary" onclick="closeScan()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="camModal" onclick="if(event.target===this)closeCam()">
+  <div class="modal-card" style="max-width:480px;" role="dialog" aria-modal="true" aria-labelledby="camTitle">
+    <h2 id="camTitle" class="section-title" style="margin:0 0 10px;">Scan QR tag</h2>
+    <video id="camVideo" playsinline muted aria-label="Camera view"></video>
+    <p id="camMsg" role="status" style="margin:12px 0 16px;"></p>
+    <button type="button" id="camClose" class="btn-secondary" onclick="closeCam()">Close</button>
   </div>
 </div>
 
@@ -1103,7 +1129,7 @@ function labelCells(bodyId) {
 // ---------- Version ----------
 // Raise this with every change to this page and add a line to "Version history" in README.md.
 // Big change: 3.0.0. New feature: 2.6.0. Small fix: 2.5.1.
-const PORTAL_VERSION = "2.9.4";
+const PORTAL_VERSION = "2.10.0";
 // The Apps Script reports its own number (SCRIPT_VERSION in the .gs file) when the data loads.
 const NEEDS_SCRIPT = 15; // the Apps Script version this page is made for
 let scriptNo; // number of the Apps Script that answered last; 10 for the ones that do not report it
@@ -1119,6 +1145,8 @@ showVersion();
 const SESSION_KEY = "10star_session";
 const ROLE_ADMIN = "IT Administrator";
 const MANAGER_TABS = ["dashboard", "registry", "maintenance", "logs", "tickets"];
+const tagInAddress = () => new URLSearchParams(location.search).get("hall") !== null;
+let scanned = tagCode(location.href); // the hall of the QR tag that opened this page; empty once it is used
 let session = null;
 try { session = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (e) {}
 if (session && !(session.token && session.role && session.exp > Date.now())) session = null;
@@ -1151,7 +1179,7 @@ function showLogin(step, msg) {
   toggleAcct(false); toggleMoreMenu(false);
   document.body.classList.add("signed-out");
   ["link", "role", "pass"].forEach(x => show("lg_" + x, x === step));
-  loginMsg(msg || "", !!msg);
+  loginMsg(msg || (scanned ? `Scanned hall ${scanned}. Sign in to continue.` : ""), !!msg);
   document.querySelectorAll('#loginView input[type="password"], #loginView input[data-pw]').forEach(i => { i.value = ""; i.type = "password"; });
   document.getElementById("lgShow").checked = false;
   if (step === "link") document.getElementById("lgUrl").value = API_URL;
@@ -1163,7 +1191,8 @@ function showLogin(step, msg) {
 async function loadCinemas() {
   const sel = document.getElementById("lgBranch"), btn = document.getElementById("lgMgr"), url = API_URL;
   const fill = list => {
-    const cur = sel.value || lsGet("10star_cinema");
+    const tag = list.find(b => scanned.replace(/-H\d+$/, "") === String(b.code).toUpperCase()); // the cinema on the QR tag
+    const cur = sel.value || (tag ? tag.code : lsGet("10star_cinema"));
     sel.innerHTML = `<option value="">Choose your cinema</option>` + list.map(b => `<option value="${esc(b.code)}">${esc(b.name)}</option>`).join("");
     if (list.some(b => b.code === cur)) sel.value = cur;
     sel.disabled = btn.disabled = !list.length;
@@ -1212,7 +1241,8 @@ function enterApp() {
   switchTab("dashboard");
   initDropdowns(); renderAll(); prefillTech();
   filmRun(true);
-  return syncFromSheet(true).finally(() => filmRun(false));
+  openScan(false);
+  return syncFromSheet(true).finally(() => { filmRun(false); openScan(true); });
 }
 async function loginPost(btnId, busy, action, data) {
   const b = document.getElementById(btnId), label = b.textContent;
@@ -1261,6 +1291,143 @@ function toggleAcct(force) {
 }
 document.addEventListener("click", e => { if (!e.target.closest(".acct")) toggleAcct(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") toggleAcct(false); });
+
+// ---------- Hall QR tags ----------
+// A tag holds the address of this page and the hall code, for example .../cmms/?hall=AAA-H01. Nothing else belongs on it:
+// the System link is a secret, and the unit in a hall can change. The tag stays with the hall, not with the projector.
+function tagCode(text) {
+  let v = String(text || "").trim();
+  try { v = new URL(v).searchParams.get("hall") || ""; } catch (e) {} // not a web address: the code itself
+  v = v.trim().toUpperCase();
+  return /^[A-Z0-9_-]{1,20}-H\d{1,3}$/.test(v) ? v : "";
+}
+const tagScreen = code => state.screens.find(x => String(x.hallId).toUpperCase() === code);
+const readDraft = k => { try { return JSON.parse(lsGet(k)) || null; } catch (e) { return null; } };
+let scanFor = ""; // the hall in the box that opens after a scan
+// Called when the portal opens: first with the data on this device, then again with the data from the sheet (last).
+function openScan(last) {
+  if (!scanned || !session) return;
+  const x = tagScreen(scanned), title = document.getElementById("scanTitle"), body = document.getElementById("scanBody"), box = document.getElementById("scanModal");
+  if (!x && !last) return;
+  scanFor = x ? x.prjId : "";
+  const other = !x && !isAdmin() && scanned.replace(/-H\d+$/, "") !== String(session.branch).toUpperCase();
+  show("scanReport", !!x); show("scanService", !!x); show("scanCinema", other);
+  if (x) {
+    const b = state.branches.find(y => y.code === x.branch) || { name: x.branch }, n = openTickets(x).length, pm = lastPm(x.prjId);
+    title.textContent = `${b.name}, Hall ${x.screenNum}`;
+    body.innerHTML = `<ul class="scan-facts"><li>${esc(x.hallId)}, ${esc(x.prjMake)} ${esc(x.prjModel)}</li><li>Status: <strong>${esc(x.status)}</strong></li><li>Light source: ${Number(x.runtimeHrs).toLocaleString()} of ${Number(x.ratedHrs).toLocaleString()} h</li><li>Last PM: ${pm ? esc(pm) : "not recorded"}</li><li>Open tickets: ${n}</li></ul>`;
+  } else {
+    title.textContent = `Hall ${scanned}`;
+    body.innerHTML = `<p style="margin-bottom:16px;">${!state.screens.length ? "No halls are loaded on this device yet. Check the internet connection, then scan the tag again."
+      : other ? `This hall is not at ${esc(session.branchName)}. To use it, change the cinema.`
+      : "This hall is not in the portal. The tag may be old. Close this and choose the hall from the list."}</p>`;
+  }
+  if (box.style.display !== "flex") { box.style.display = "flex"; setTimeout(() => title.focus({ preventScroll: true }), 30); }
+}
+function closeScan() { document.getElementById("scanModal").style.display = "none"; endScan(); }
+// The code leaves the address too, so a refresh does not open the box again.
+function endScan() { scanned = ""; if (tagInAddress()) history.replaceState(null, "", location.pathname + location.hash); }
+async function scanChangeCinema() {
+  document.getElementById("lgBranch").value = ""; // the login then shows the cinema on the tag
+  await signOut();
+}
+function startReport(prjId) {
+  closeScan();
+  const x = state.screens.find(y => y.prjId === prjId), d = readDraft(TK_DRAFT);
+  if (!x) return;
+  const used = d && Date.now() - d.at < 86400000 && d.tkHall && d.tkHall !== prjId && (d.tkType || d.sev || String(d.tkDesc || "").trim()), o = used && state.screens.find(y => y.prjId === d.tkHall);
+  const keep = o && !ticketBusy && confirm(`You have an unfinished report for ${o.hallId}.\n\nOK: continue that report.\nCancel: delete it and start a new one for ${x.hallId}.`);
+  if (used && !keep && !ticketBusy) clearTicketDraft();
+  openTicket();
+  if (keep || ticketBusy) return;
+  if (el("tkHall").value !== prjId) setTicketHall(x);
+  setTimeout(() => el("tkType").focus({ preventScroll: true }), 40);
+}
+function setTicketHall(x) {
+  el("tkBranch").value = x.branch; ticketHalls(); el("tkHall").value = x.prjId;
+  ticketRef = newTicketRef(); ticketDup(); saveTicketDraft();
+}
+function startService(prjId) {
+  closeScan();
+  const x = state.screens.find(y => y.prjId === prjId), d = readDraft("10star_cmms_draft"), sel = document.getElementById("fProjector");
+  if (!x) return;
+  const o = d && d.prjId !== prjId && state.screens.find(y => y.prjId === d.prjId);
+  const used = o && (["hours", "newDate", "newStatus", "newPrjSerial", "newSrvSerial"].some(k => d[k] !== undefined) || d.fl || d.temp || d.fw || d.notes || Number(d.cost) || (d.checked || []).length);
+  const keep = used && confirm(`You have an unfinished service record for ${o.hallId}.\n\nOK: continue that record.\nCancel: delete it and start a new one for ${x.hallId}.`);
+  if (!keep && (!d || d.prjId !== prjId)) { // a clean form, so nothing typed for another hall is saved here
+    localStorage.removeItem("10star_cmms_draft");
+    initSwapFormReset(); sel.value = prjId; onProjectorSelect(); saveDraft();
+  }
+  switchTab("maintenance");
+}
+
+// Scanning inside the portal. On an iPhone the home screen icon does not share its sign-in with Safari, so there this is the way to scan.
+const QR_LIB = "lib/jsqr-1.4.0.min.js";
+let qrLoading = null, camRun = 0, camStream = null, camFor = "", camOpener = null;
+function loadQr() {
+  if (!qrLoading) {
+    qrLoading = new Promise((ok, bad) => {
+      const t = document.createElement("script");
+      t.src = QR_LIB; t.onload = () => (window.jsQR ? ok() : bad(new Error("wrong file"))); t.onerror = () => { t.remove(); bad(new Error("not loaded")); };
+      document.head.appendChild(t);
+    });
+    qrLoading.catch(() => { qrLoading = null; });
+  }
+  return qrLoading;
+}
+async function openCam(target) {
+  const run = ++camRun, msg = t => { document.getElementById("camMsg").textContent = t; }, video = document.getElementById("camVideo");
+  camFor = target; camOpener = document.activeElement;
+  msg("Starting the camera…");
+  document.getElementById("camModal").style.display = "flex";
+  document.getElementById("camClose").focus({ preventScroll: true });
+  try {
+    await loadQr();
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 } }, audio: false });
+    if (run !== camRun) { s.getTracks().forEach(k => k.stop()); return; } // closed while it was starting
+    camStream = s; video.srcObject = s;
+    await video.play();
+    msg("Point the camera at the QR tag of the hall.");
+  } catch (e) {
+    if (run === camRun) { stopCam(); msg(e.name === "NotAllowedError" ? "The camera is blocked. Allow it for this page in the phone or browser settings, or close this and choose the hall from the list." : "The camera could not be opened. Close this and choose the hall from the list."); }
+    return;
+  }
+  const c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true });
+  const look = () => {
+    if (run !== camRun) return;
+    if (document.getElementById("camModal").style.display !== "flex") { stopCam(); return; } // the login page came up
+    if (video.videoWidth) {
+      const k = Math.min(1, 800 / Math.max(video.videoWidth, video.videoHeight));
+      c.width = Math.round(video.videoWidth * k); c.height = Math.round(video.videoHeight * k);
+      x.drawImage(video, 0, 0, c.width, c.height);
+      const hit = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "dontInvert" });
+      if (hit && hit.data) {
+        const code = tagCode(hit.data), hall = code && tagScreen(code);
+        if (hall) { closeCam(); useTag(hall); return; }
+        msg(code ? `Hall ${code} is not in the list${isAdmin() ? "" : " of " + session.branchName}.` : "This is not a hall tag of the CMMS.");
+      }
+    }
+    setTimeout(look, 200);
+  };
+  look();
+}
+function useTag(x) {
+  if (camFor === "ticket") { if (!ticketBusy) setTicketHall(x); }
+  else { document.getElementById("fProjector").value = x.prjId; onProjectorSelect(); saveDraft(); }
+  showToast(`Hall ${x.hallId} chosen`);
+}
+function stopCam() {
+  camRun++;
+  if (camStream) camStream.getTracks().forEach(k => k.stop());
+  camStream = null; document.getElementById("camVideo").srcObject = null;
+}
+function closeCam() {
+  stopCam();
+  document.getElementById("camModal").style.display = "none";
+  if (camOpener && document.contains(camOpener)) camOpener.focus();
+  camOpener = null;
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && camStream) closeCam(); });
 
 // ---------- Problem tickets ----------
 // A report is sent straight away and is never queued, so staff always know whether it really went out.
@@ -1750,7 +1917,7 @@ function switchTab(tab) {
   document.querySelectorAll(".tab-btn").forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById(`view-${tab}`).classList.add("active");
-  if (tab === "maintenance") refreshHallBoxes();
+  if (tab === "maintenance") { refreshHallBoxes(); loadQr().catch(() => {}); } // the QR reader is then kept for use without internet
   moveDates();
   if (tab === "kdm") loadPdf().catch(() => {}); // ready before the click, and kept for use without internet
   if (window.scrollTo) { try { window.scrollTo({ top: 0 }); } catch (e) {} }
@@ -3166,6 +3333,8 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && document.getElementById("fleetModal").style.display === "flex") closeFleetModal();
   if (e.key === "Escape" && document.getElementById("solveModal").style.display === "flex") closeSolve();
   if (e.key === "Escape" && document.getElementById("branchModal").style.display === "flex") closeBranchEdit();
+  if (e.key === "Escape" && document.getElementById("camModal").style.display === "flex") { closeCam(); return; } // it can lie over the report
+  if (e.key === "Escape" && document.getElementById("scanModal").style.display === "flex") closeScan();
   if (e.key === "Escape" && document.getElementById("homeModal").style.display === "flex") closeHome();
   if (e.key === "Escape" && document.getElementById("lampModal").style.display === "flex") closeLampModal();
   if (e.key === "Escape" && document.getElementById("ticketModal").style.display === "flex") closeTicket();
