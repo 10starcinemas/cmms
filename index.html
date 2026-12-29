@@ -571,7 +571,7 @@
         <div class="form-grid" style="margin-bottom:16px;">
           <div class="form-group">
             <label>Scan / Select Projector QR Tag *</label>
-            <select id="fProjector" required onchange="onProjectorSelect()"></select>
+            <select id="fProjector" required onchange="onProjectorSelect(); saveDraft()"></select>
             <button type="button" class="btn-secondary btn-sm cam-btn" onclick="openCam('service')">Scan QR tag</button>
           </div>
           <div class="form-group">
@@ -996,7 +996,7 @@
   </div>
 </div>
 
-<div class="modal-bg" id="camModal" onclick="if(event.target===this)closeCam()">
+<div class="modal-bg" id="camModal" onclick="if(event.target===this && Date.now()-camAt>600)closeCam()">
   <div class="modal-card" style="max-width:480px;" role="dialog" aria-modal="true" aria-labelledby="camTitle">
     <h2 id="camTitle" class="section-title" style="margin:0 0 10px;">Scan QR tag</h2>
     <video id="camVideo" playsinline muted aria-label="Camera view"></video>
@@ -1188,11 +1188,12 @@ function showLogin(step, msg) {
   else setTimeout(() => { const f = document.querySelector(`#lg_${step} input:not([hidden])`); if (f) f.focus(); }, 30);
 }
 // Fills the cinema list. The last list is kept, so it shows at once while a fresh one loads.
+document.getElementById("lgBranch").addEventListener("change", e => { e.target.dataset.picked = "1"; });
 async function loadCinemas() {
   const sel = document.getElementById("lgBranch"), btn = document.getElementById("lgMgr"), url = API_URL;
   const fill = list => {
     const tag = list.find(b => scanned.replace(/-H\d+$/, "") === String(b.code).toUpperCase()); // the cinema on the QR tag
-    const cur = sel.value || (tag ? tag.code : lsGet("10star_cinema"));
+    const cur = tag && !sel.dataset.picked ? tag.code : sel.value || (tag ? tag.code : lsGet("10star_cinema"));
     sel.innerHTML = `<option value="">Choose your cinema</option>` + list.map(b => `<option value="${esc(b.code)}">${esc(b.name)}</option>`).join("");
     if (list.some(b => b.code === cur)) sel.value = cur;
     sel.disabled = btn.disabled = !list.length;
@@ -1228,7 +1229,8 @@ function startSession(r) {
   const who = r.role + (r.branch ? "|" + r.branch : "");
   if (lsGet("10star_last_role") !== who) { // never show one role's or cinema's saved data to another
     state = { branches: [], screens: [], logs: [], movements: [], tickets: [] };
-    [LS_KEY, "10star_cmms_draft", "10star_cmms_branch", TK_DRAFT].forEach(k => localStorage.removeItem(k));
+    [LS_KEY, "10star_cmms_branch", TK_DRAFT].forEach(k => localStorage.removeItem(k));
+    dropDraft(); document.getElementById("mntForm").reset();
   }
   lsSet("10star_last_role", who);
   session = { token: r.token, exp: r.exp, role: r.role, branch: r.branch || "", branchName: r.branchName || "" };
@@ -1272,15 +1274,23 @@ function endSession(msg) {
   applyRole();
   showLogin(API_URL ? "role" : "link", msg);
 }
+let leaving = false;
 async function signOut() {
   toggleAcct(false);
-  await flushQueue();
+  if (leaving) return;
+  leaving = true;
+  try {
+    for (let i = 0; flushing && i < 150; i++) await new Promise(r => setTimeout(r, 200)); // changes are being sent now
+    if (flushing) { showError("Your changes are still being sent. Try again in a moment."); return; }
+    await flushQueue();
+  } finally { leaving = false; }
   if (!session) return;
   const n = getQueue().length + getFailed().length;
   if (n && !confirm(`${plural(n, "change")} on this device could not be saved to the sheet and will be lost if you sign out. Sign out anyway?`)) return;
   setQueue([]); setFailed([]);
   state = { branches: [], screens: [], logs: [], movements: [], tickets: [] };
-  [LS_KEY, "10star_cmms_draft", TK_DRAFT].forEach(k => localStorage.removeItem(k));
+  [LS_KEY, TK_DRAFT].forEach(k => localStorage.removeItem(k));
+  dropDraft(); document.getElementById("mntForm").reset();
   endSession("");
   renderAll();
 }
@@ -1301,7 +1311,7 @@ function tagCode(text) {
   v = v.trim().toUpperCase();
   return /^[A-Z0-9_-]{1,20}-H\d{1,3}$/.test(v) ? v : "";
 }
-const tagScreen = code => state.screens.find(x => String(x.hallId).toUpperCase() === code);
+const tagScreen = code => state.screens.find(x => String(x.hallId).trim().toUpperCase() === code);
 const readDraft = k => { try { return JSON.parse(lsGet(k)) || null; } catch (e) { return null; } };
 let scanFor = ""; // the hall in the box that opens after a scan
 // Called when the portal opens: first with the data on this device, then again with the data from the sheet (last).
@@ -1328,15 +1338,31 @@ function closeScan() { document.getElementById("scanModal").style.display = "non
 // The code leaves the address too, so a refresh does not open the box again.
 function endScan() { scanned = ""; if (tagInAddress()) history.replaceState(null, "", location.pathname + location.hash); }
 async function scanChangeCinema() {
-  document.getElementById("lgBranch").value = ""; // the login then shows the cinema on the tag
-  await signOut();
+  const btn = document.getElementById("scanCinema");
+  if (btn.disabled) return;
+  btn.disabled = true; btn.textContent = "Please wait…";
+  try {
+    let r = null;
+    try { r = await apiPost("branches", {}); } catch (e) {}
+    if (!r || !r.ok) { showError("Changing the cinema needs internet. Nothing was changed."); return; }
+    const d = readDraft("10star_cmms_draft"), t = readDraft(TK_DRAFT);
+    const lost = [draftUsed(d) && "service record", reportUsed(t) && "problem report"].filter(Boolean).join(" and ");
+    if (lost && !confirm(`Your unfinished ${lost} for ${session.branchName} will be deleted when you change the cinema. Continue?`)) return;
+    lsSet("10star_cinemas", JSON.stringify(r.branches));
+    delete document.getElementById("lgBranch").dataset.picked; // the login then shows the cinema on the tag
+    await signOut();
+  } finally { btn.disabled = false; btn.textContent = "Change cinema"; }
 }
+// Is there anything in the draft that would be missed?
+const draftUsed = d => !!d && (["hours", "newDate", "newStatus", "newPrjSerial", "newSrvSerial"].some(k => d[k] !== undefined) || !!(d.fl || d.temp || d.fw || d.notes || Number(d.cost) || (d.checked || []).length || d.swapTarget || d.swapPart));
+const reportUsed = d => !!d && Date.now() - d.at < 86400000 && !!(d.tkType || d.sev || String(d.tkDesc || "").trim());
 function startReport(prjId) {
   closeScan();
   const x = state.screens.find(y => y.prjId === prjId), d = readDraft(TK_DRAFT);
   if (!x) return;
-  const used = d && Date.now() - d.at < 86400000 && d.tkHall && d.tkHall !== prjId && (d.tkType || d.sev || String(d.tkDesc || "").trim()), o = used && state.screens.find(y => y.prjId === d.tkHall);
-  const keep = o && !ticketBusy && confirm(`You have an unfinished report for ${o.hallId}.\n\nOK: continue that report.\nCancel: delete it and start a new one for ${x.hallId}.`);
+  const used = reportUsed(d) && (d.tkHall ? d.tkHall !== prjId : d.tkBranch && d.tkBranch !== x.branch);
+  const o = used && (d.tkHall ? (state.screens.find(y => y.prjId === d.tkHall) || {}).hallId : (state.branches.find(y => y.code === d.tkBranch) || {}).name);
+  const keep = o && !ticketBusy && confirm(`You have an unfinished report for ${o}.\n\nOK: continue that report.\nCancel: delete it and start a new one for ${x.hallId}.`);
   if (used && !keep && !ticketBusy) clearTicketDraft();
   openTicket();
   if (keep || ticketBusy) return;
@@ -1349,21 +1375,26 @@ function setTicketHall(x) {
 }
 function startService(prjId) {
   closeScan();
-  const x = state.screens.find(y => y.prjId === prjId), d = readDraft("10star_cmms_draft"), sel = document.getElementById("fProjector");
+  const x = state.screens.find(y => y.prjId === prjId);
   if (!x) return;
-  const o = d && d.prjId !== prjId && state.screens.find(y => y.prjId === d.prjId);
-  const used = o && (["hours", "newDate", "newStatus", "newPrjSerial", "newSrvSerial"].some(k => d[k] !== undefined) || d.fl || d.temp || d.fw || d.notes || Number(d.cost) || (d.checked || []).length);
-  const keep = used && confirm(`You have an unfinished service record for ${o.hallId}.\n\nOK: continue that record.\nCancel: delete it and start a new one for ${x.hallId}.`);
-  if (!keep && (!d || d.prjId !== prjId)) { // a clean form, so nothing typed for another hall is saved here
-    localStorage.removeItem("10star_cmms_draft");
-    initSwapFormReset(); sel.value = prjId; onProjectorSelect(); saveDraft();
-  }
+  const d = serviceDraft(), used = draftUsed(d) && state.screens.some(y => y.prjId === d.prjId);
+  if (used && d.prjId === prjId) { showDraft(d); showToast(`Your unfinished record for ${x.hallId} is open: ${d.cat}`); }
+  else if (used && keepOther(d, x)) showDraft(d);
+  else cleanService(prjId);
   switchTab("maintenance");
+}
+const serviceDraft = () => { try { return JSON.parse(myDraft || lsGet("10star_cmms_draft")) || null; } catch (e) { return null; } };
+const keepOther = (d, x) => confirm(`You have an unfinished service record for ${state.screens.find(y => y.prjId === d.prjId).hallId}.\n\nOK: continue that record.\nCancel: delete it and start a new one for ${x.hallId}.`);
+function showDraft(d) { if (document.getElementById("fProjector").value !== d.prjId) restoreDraft(); }
+function cleanService(prjId) { // so nothing typed for another hall is saved here
+  dropDraft(); initSwapFormReset();
+  document.getElementById("fProjector").value = prjId; onProjectorSelect(); saveDraft();
 }
 
 // Scanning inside the portal. On an iPhone the home screen icon does not share its sign-in with Safari, so there this is the way to scan.
 const QR_LIB = "lib/jsqr-1.4.0.min.js";
-let qrLoading = null, camRun = 0, camStream = null, camFor = "", camOpener = null;
+let qrLoading = null, camRun = 0, camAt = 0, // when it was opened: the second tap of a double tap must not close it
+  camStream = null, camFor = "", camOpener = null;
 function loadQr() {
   if (!qrLoading) {
     qrLoading = new Promise((ok, bad) => {
@@ -1377,7 +1408,7 @@ function loadQr() {
 }
 async function openCam(target) {
   const run = ++camRun, msg = t => { document.getElementById("camMsg").textContent = t; }, video = document.getElementById("camVideo");
-  camFor = target; camOpener = document.activeElement;
+  camFor = target; camOpener = document.activeElement; camAt = Date.now();
   msg("Starting the camera…");
   document.getElementById("camModal").style.display = "flex";
   document.getElementById("camClose").focus({ preventScroll: true });
@@ -1387,7 +1418,9 @@ async function openCam(target) {
   try {
     const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 } }, audio: false });
     if (run !== camRun) { s.getTracks().forEach(k => k.stop()); return; } // closed while it was starting
-    camStream = s; video.srcObject = s;
+    camStream = s;
+    if (document.hidden) { closeCam(); return; } // the page went away while it was starting
+    video.srcObject = s;
     await video.play();
     msg("Point the camera at the QR tag of the hall.");
   } catch (e) {
@@ -1417,7 +1450,11 @@ function useTag(x) {
   // The hall that is already chosen: nothing is filled in again, so typed hours stay, and a report that is sent again stays the same ticket.
   if (el(camFor === "ticket" ? "tkHall" : "fProjector").value === x.prjId) { showToast(`Hall ${x.hallId} is already chosen`); return; }
   if (camFor === "ticket") { if (ticketBusy) return; setTicketHall(x); }
-  else { document.getElementById("fProjector").value = x.prjId; onProjectorSelect(); saveDraft(); }
+  else {
+    const d = serviceDraft();
+    if (draftUsed(d) && state.screens.some(y => y.prjId === d.prjId)) { if (keepOther(d, x)) return; cleanService(x.prjId); }
+    else { document.getElementById("fProjector").value = x.prjId; onProjectorSelect(); saveDraft(); } // nothing typed yet: the category stays
+  }
   showToast(`Hall ${x.hallId} chosen`);
 }
 function stopCam() {
@@ -1880,6 +1917,7 @@ async function syncFromSheet(full) {
     saveState();
     if (full) initDropdowns();
     renderAll();
+    openScan(true);
     setPill("Synced with Google Sheets", "ok");
     return true;
   } catch (e) {
@@ -2414,14 +2452,23 @@ function saveDraft() {
     swapPart: document.getElementById("fSwapPart").value,
     checked, unticked: true
   };
-  localStorage.setItem("10star_cmms_draft", JSON.stringify(draft));
+  myDraft = JSON.stringify(draft);
+  localStorage.setItem("10star_cmms_draft", myDraft);
   document.getElementById("autoSaveIndicator").textContent = "Offline draft auto-saved (" + new Date().toLocaleTimeString() + ")";
 }
 
+// The form of this tab. A scan often opens a second tab, and its draft must not land on what is typed here.
+let myDraft = "";
+function dropDraft() { myDraft = ""; localStorage.removeItem("10star_cmms_draft"); }
 function restoreDraft() {
-  const raw = localStorage.getItem("10star_cmms_draft");
+  const raw = myDraft || localStorage.getItem("10star_cmms_draft");
   if (!raw) return;
   const d = JSON.parse(raw);
+  if (d.prjId && !state.screens.some(x => x.prjId === d.prjId)) { // not a hall of this list, for example after signing in to another cinema
+    if (state.screens.length && myDraft) { myDraft = ""; initSwapFormReset(); }
+    return;
+  }
+  myDraft = raw;
   if (d.prjId) document.getElementById("fProjector").value = d.prjId;
   onProjectorSelect();
   if (d.cat && (isAdmin() || d.cat !== "Parts Swapping")) { document.getElementById("fCategory").value = d.cat; applyCategoryUI(); }
@@ -2446,7 +2493,7 @@ function restoreDraft() {
 
 function clearDraft() {
   checklistFor = "";
-  localStorage.removeItem("10star_cmms_draft");
+  dropDraft();
   document.getElementById("mntForm").reset();
   setToday("fDate");
   prefillTech();
@@ -2519,7 +2566,7 @@ function submitSwap(a, hoursInput, checked) {
   if (Object.keys(serialFields).length) pushOp("updateScreen", { prjId: A0.prjId, fields: serialFields });
   pushOp("swap", { group, a: A0.prjId, b: B0.prjId, typedAt: Date.now(), hoursA: reading ? hoursInput : undefined, statusA: status, date, tech, reason: "Parts swap", moveNotes: userNotes, logs: [logA, logB] }, [logA.id, logB.id], { resync: true });
 
-  localStorage.removeItem("10star_cmms_draft");
+  dropDraft();
   refreshProjectorOptions();
   renderAll();
   initSwapFormReset();
@@ -2609,7 +2656,7 @@ function submitMaintenance(e) {
   saveState();
   pushOp("addLog", { log: newLog, prjId: s.prjId, runtimeHrs: s.runtimeHrs, status, prjFw: fw || undefined }, newLog.id);
   if (Object.keys(serialFields).length) pushOp("updateScreen", { prjId: s.prjId, fields: serialFields });
-  localStorage.removeItem("10star_cmms_draft");
+  dropDraft();
   renderAll();
   initSwapFormReset(); // the next record starts clean, on the same hall
   document.getElementById("fProjector").value = s.prjId; onProjectorSelect();

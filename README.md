@@ -103,7 +103,7 @@ A QR tag opens the portal on one hall, with the choice to report a problem or lo
 - **Where:** on the wall or pedestal in the projection booth, not on the projector. The code belongs to the hall, so it stays right after an exchange.
 - **Signing in** works as always. A tag gives no access by itself.
 - **iPhone with the home screen icon:** the camera app opens the tag in Safari, which has its own sign-in. Use **Scan QR tag** in the service form or the problem report instead. The browser may ask for the camera.
-- When a tag opens the portal and a form of another hall is unfinished, the portal asks whether to continue it or start a new one. **Scan QR tag** inside an open form works like choosing the hall from the list: what you typed in the notes stays.
+- When a tag opens the portal and a form of another hall is unfinished, the portal asks whether to continue it or start a new one. **Scan QR tag** inside the service form asks the same. In the problem report, a scan only changes the hall: what you typed stays.
 
 ## Editing the fleet
 
