@@ -153,7 +153,7 @@ Use it to track where each projector and media server has been. Pick a movement 
 
 ## Version numbers
 
-The bottom of the portal shows both versions, for example `Portal v2.10.0 | Script v15`.
+The bottom of the portal shows both versions, for example `Portal v2.11.0 | Script v15`.
 
 - **Portal** (`PORTAL_VERSION` in `index.html`) has three numbers. Raise the first for a big change (3.0.0), the second for a new feature (2.6.0) and the third for a small fix (2.5.1).
 - **Script** (`SCRIPT_VERSION` in the `.gs` file) is the version number Google shows in **Deploy > Manage deployments**. Set it before deploying. Versions up to 10 do not report a number, so the portal shows `Script v10 or earlier`.
@@ -162,6 +162,7 @@ The bottom of the portal shows both versions, for example `Portal v2.10.0 | Scri
 
 | Portal | Date | Changes |
 |--------|------|---------|
+| 2.11.0 | 2026-12-29 | The status at the top shows when the data was last read from the Google Sheet, also without internet. No script change |
 | 2.10.0 | 2026-12-29 | Hall QR tags: scan a tag to report a problem or log a service for that hall; **Scan QR tag** buttons in both forms. No script change |
 | 2.9.4 | 2026-12-28 | Script v15: an open form no longer puts an old serial number back; a problem report that is changed and sent again updates its ticket; a late Parts Swapping record no longer replaces newer lamp hours; a page left open for days uses today's date; a wrong phone clock no longer makes new hours ignored; swaps with a future date, unknown status or wrong hours are refused |
 | 2.9.3 | 2026-12-28 | Script v14: a service record that arrives late no longer replaces newer lamp hours; records for unknown halls, wrong hours or statuses are refused; two records never get the same ID; serial numbers keep their zeros in a swap |
@@ -214,7 +215,9 @@ npm test
 | `Set ADMIN_PASSWORD in the Apps Script first` | `ADMIN_PASSWORD` is empty or too short. Set it and deploy a new version. |
 | `Missing sheet tab` | A tab was renamed or deleted. Restore the names `Branches`, `Screens`, `Logs` (the `Movements` tab is created automatically if it is missing). |
 | `Sheet is empty - import the xlsx first` | The `Screens` tab has no rows. Re-import the data. |
-| `Offline - N change(s) waiting to sync` | No internet. Entries are saved on the device and send when it reconnects. |
+| `Synced 28 Dec, 2:45 PM` in amber | The data on screen is more than 24 hours old. Tap **Sync now**. |
+| `Offline. Data from 2:45 PM` | No internet. The page shows the data that was read from the Google Sheet at that time. |
+| `Offline. N changes waiting to sync` | No internet. Entries are saved on the device and send when it reconnects. |
 | Page works but changes do not reach the sheet | After editing the script, deploy a **new version** of the web app. |
 
 ## Security notes

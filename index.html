@@ -1129,7 +1129,7 @@ function labelCells(bodyId) {
 // ---------- Version ----------
 // Raise this with every change to this page and add a line to "Version history" in README.md.
 // Big change: 3.0.0. New feature: 2.6.0. Small fix: 2.5.1.
-const PORTAL_VERSION = "2.10.0";
+const PORTAL_VERSION = "2.11.0";
 // The Apps Script reports its own number (SCRIPT_VERSION in the .gs file) when the data loads.
 const NEEDS_SCRIPT = 15; // the Apps Script version this page is made for
 let scriptNo; // number of the Apps Script that answered last; 10 for the ones that do not report it
@@ -1713,8 +1713,21 @@ function esc(v) {
 function setPill(text, mode) {
   const p = document.getElementById("draftStatus");
   if (!p) return;
-  p.textContent = text;
+  // A screen reader hears a change of state, not the new time every minute.
+  p.setAttribute("aria-live", mode === "ok" && p.dataset.mode === "ok" ? "off" : "polite");
+  if (p.textContent !== text) p.textContent = text;
   p.dataset.mode = mode || "ok";
+  pillTime = null;
+}
+// When the data on screen was last read from the sheet. It is kept with the data (state.syncedAt), so it is still right after a restart.
+let pillTime = null; // the state that shows a time: "synced" or "offline"
+function showSynced(kind) {
+  const at = Number(state.syncedAt) || 0, d = new Date(at), now = new Date();
+  const time = (d.toDateString() === now.toDateString() ? "" : `${d.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]}, `) + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  if (kind === "offline") setPill(at ? `Offline. Data from ${time}` : "Offline. No saved data yet", "warn");
+  else if (at) setPill(`Synced ${time}`, now - at > 86400000 ? "warn" : "ok");
+  else return; // nothing was read yet
+  pillTime = kind;
 }
 
 function loadState() {
@@ -1847,7 +1860,7 @@ async function flushQueue() {
       const op = q[0];
       let res;
       try { res = await apiPost(op.action, op.data, op.opId); }
-      catch (e) { setPill("Offline - " + q.length + " change(s) waiting to sync", "warn"); return; }
+      catch (e) { setPill(`Offline. ${plural(q.length, "change")} waiting to sync`, "warn"); return; }
       if (res.auth) { endSession("Please sign in again. Your unsent changes are kept on this device."); return; }
       if (!res.ok) {
         // An older Apps Script does not send "retry", but its temporary errors start with "Error:" or "Exception:".
@@ -1873,7 +1886,7 @@ async function flushQueue() {
       needResync = true; // read the sheet again, so the page always shows what was really saved
       dropOp(op.opId); q = getQueue(); // re-read: new changes may have been queued meanwhile
     }
-    setPill("Synced with Google Sheets", "ok");
+    showSynced("synced");
   } finally { flushing = false; }
   if (needResync) syncFromSheet(false);
 }
@@ -1914,14 +1927,15 @@ async function syncFromSheet(full) {
     }));
     ticketsReady = Array.isArray(j.tickets); ticketResend = !!j.ticketResend;
     state.tickets = (j.tickets || []).map(t => { const o = {}; Object.keys(t).forEach(k => { o[k] = String(t[k] === null || t[k] === undefined ? "" : t[k]); }); return o; });
+    state.syncedAt = Date.now();
     saveState();
     if (full) initDropdowns();
     renderAll();
     openScan(true);
-    setPill("Synced with Google Sheets", "ok");
+    showSynced("synced");
     return true;
   } catch (e) {
-    setPill("Offline - showing last saved data", "warn");
+    showSynced("offline");
     return false;
   }
 }
@@ -2963,7 +2977,7 @@ function setToday(id) { const b = document.getElementById(id); b.value = b.datas
 function moveDates() { ["fDate", "mvDate"].forEach(id => { const a = document.getElementById(id).dataset.auto; if (a && a !== todayStr()) setToday(id); }); }
 // For a page that stays open for days: reminders and due dates are drawn again on a new day, also without internet.
 let shownDay = "";
-function newDay() { moveDates(); if (session && shownDay !== todayStr()) renderAll(); }
+function newDay() { moveDates(); if (pillTime) showSynced(pillTime); if (session && shownDay !== todayStr()) renderAll(); }
 function val(id) { const el = document.getElementById(id); return el ? String(el.value || "") : ""; }
 function tmpMoveId(sfx) { return `TMP-MOV-${Date.now()}${sfx || ""}`; }
 function branchName(code) { const b = state.branches.find(x => x.code === code); return b ? b.name : code; }
