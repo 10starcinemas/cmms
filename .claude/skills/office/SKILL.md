@@ -32,7 +32,7 @@ If the Agent tool can not find these agents, read their files in `.claude/agents
 
 ## Show the status in the 3D office
 
-The user watches a private page, "Ofis 3D agent AI", that shows who is working, who waits for an answer and who rests. Keep it true while a job runs. You, Nisa, write every status, because the other agents do not have the tools.
+The user watches a private page, "10Star CMMS Virtual Office", that shows who is working, who waits for an answer and who rests. Keep it true while a job runs. You, Nisa, write every status, because the other agents do not have the tools.
 
 1. At the start, load the claude-artifacts tools `list_artifacts`, `db_list` and `db_write` (with ToolSearch if needed). Find the user's own page with that exact title, then list its collection `agents`.
 2. Write with `db_write`, op `set`, path `agents/<id>`, with `ifVersion` from the latest read or write. The ids are fixed and older than some of the names:
