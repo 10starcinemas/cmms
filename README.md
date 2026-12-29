@@ -170,7 +170,7 @@ The bottom of the portal shows both versions, for example `Portal v2.9.4 | Scrip
 
 ## AI staff and tests
 
-Five AI staff help to test, fix and release this portal. They work in Claude Code, in this repository. Type `/office` and then the job in your own words, for example `/office check the new version` or `/office lamp hours are wrong after a swap`.
+Six AI staff help to test, fix, release and explain this portal. They work in Claude Code, in this repository. Type `/office` and then the job in your own words, for example `/office check the new version` or `/office lamp hours are wrong after a swap`.
 
 | Staff | Job | File |
 |-------|-----|------|
@@ -179,6 +179,7 @@ Five AI staff help to test, fix and release this portal. They work in Claude Cod
 | Syarifah, fixer | Makes the smallest fix, with a test for it | `.claude/agents/syarifah-fixer.md` |
 | Ravi, QC reviewer | Checks the fix again, separately. Changes nothing | `.claude/agents/ravi-qc.md` |
 | Safiah, release officer | Version numbers, version history and deploy steps | `.claude/agents/safiah-release.md` |
+| Kevin, training and communication | Slides that explain the portal to Cinema Managers, IT and management. Changes no portal files | `.claude/agents/kevin-training.md` |
 
 During a job, Nisa also updates the status of each staff member in the owner's private 3D office page.
 
