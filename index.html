@@ -1383,6 +1383,8 @@ async function openCam(target) {
   document.getElementById("camClose").focus({ preventScroll: true });
   try {
     await loadQr();
+  } catch (e) { if (run === camRun) msg("The QR reader is not on this device yet. Connect to the internet and try again, or close this and choose the hall from the list."); return; }
+  try {
     const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 } }, audio: false });
     if (run !== camRun) { s.getTracks().forEach(k => k.stop()); return; } // closed while it was starting
     camStream = s; video.srcObject = s;
@@ -1412,7 +1414,9 @@ async function openCam(target) {
   look();
 }
 function useTag(x) {
-  if (camFor === "ticket") { if (!ticketBusy) setTicketHall(x); }
+  // The hall that is already chosen: nothing is filled in again, so typed hours stay, and a report that is sent again stays the same ticket.
+  if (el(camFor === "ticket" ? "tkHall" : "fProjector").value === x.prjId) { showToast(`Hall ${x.hallId} is already chosen`); return; }
+  if (camFor === "ticket") { if (ticketBusy) return; setTicketHall(x); }
   else { document.getElementById("fProjector").value = x.prjId; onProjectorSelect(); saveDraft(); }
   showToast(`Hall ${x.hallId} chosen`);
 }
@@ -1466,6 +1470,7 @@ function ticketDup() {
 }
 function openTicket() {
   if (!state.screens.length) { showError("No halls are loaded yet. Click Sync now, then try again."); return; }
+  loadQr().catch(() => {});
   if (!ticketBusy) {
     el("tkFormWrap").querySelector("form").reset();
     el("tkFormWrap").hidden = false; el("tkDone").hidden = true; el("tkErr").hidden = true;

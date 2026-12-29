@@ -28,7 +28,7 @@ Phone / PC  ->  index.html (GitHub Pages)  ->  Apps Script Web App  ->  Google S
 | `index.html` | The portal (upload this to GitHub). Renamed from `CMMS_GitHubPages.html`. |
 | `sw.js` | Keeps a copy of the page on the device, so the portal opens without internet. It does not need changing with each version. |
 | `manifest.webmanifest`, `icons/` | Name and icon for the phone's home screen. |
-| `lib/` | jsPDF and jsPDF-AutoTable (MIT licence), used to make the KDM sheet PDF on the device. |
+| `lib/` | jsPDF and jsPDF-AutoTable (MIT licence), used to make the KDM sheet PDF on the device, and jsQR (Apache 2.0 licence, text in `lib/jsqr-LICENSE.txt`), used to read hall QR tags. |
 | `images/` | Cinema photos for the branch cards. |
 | `Code_GitHubPages_API.gs` | Apps Script code that connects the page to the sheet. Paste into Apps Script, then deploy a new version. |
 | `10Star_CMMS_Database.xlsx` | Starting data. Import into Google Sheets. Keep it off GitHub. |
@@ -102,8 +102,8 @@ A QR tag opens the portal on one hall, with the choice to report a problem or lo
 - **Print beside it:** cinema name, hall number, hall code (in case the QR code is damaged) and the IT phone number.
 - **Where:** on the wall or pedestal in the projection booth, not on the projector. The code belongs to the hall, so it stays right after an exchange.
 - **Signing in** works as always. A tag gives no access by itself.
-- **iPhone with the home screen icon:** the camera app opens the tag in Safari, which has its own sign-in. Use **Scan QR tag** in the service form or the problem report instead. The browser asks for the camera once.
-- An unfinished form of another hall is never moved to the scanned hall. The portal asks whether to continue it or start a new one.
+- **iPhone with the home screen icon:** the camera app opens the tag in Safari, which has its own sign-in. Use **Scan QR tag** in the service form or the problem report instead. The browser may ask for the camera.
+- When a tag opens the portal and a form of another hall is unfinished, the portal asks whether to continue it or start a new one. **Scan QR tag** inside an open form works like choosing the hall from the list: what you typed in the notes stays.
 
 ## Editing the fleet
 
