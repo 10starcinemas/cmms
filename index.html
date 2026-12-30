@@ -1088,7 +1088,7 @@
       <h2 id="lampTitle" class="section-title" style="margin:0;">Update lamp hours</h2>
       <button type="button" class="btn-secondary btn-sm" onclick="closeLampModal()">Close</button>
     </div>
-    <p style="font-size:14px;color:var(--muted);margin-bottom:14px;">Type the runtime hours shown on each projector. If they have not changed, type the same number. A hall left empty is skipped and stays on the reminder. The hours are saved to the sheet and one history record is added per screen.</p>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:14px;">Type the runtime hours shown on each projector. If they have not changed, type the same number. A hall left empty is skipped and stays on the reminder. The hours are saved and one history record is added per screen.</p>
     <div class="form-group" style="max-width:340px;margin-bottom:14px;">
       <label for="lampTech">Updated by *</label>
       <input type="text" id="lampTech" placeholder="Your name" />
@@ -1406,7 +1406,7 @@ async function signOut() {
   } finally { leaving = false; }
   if (!session) return;
   const n = getQueue().length + getFailed().length;
-  if (n && !confirm(`${plural(n, "change")} on this device could not be saved to the sheet and will be lost if you sign out. Sign out anyway?`)) return;
+  if (n && !confirm(`${plural(n, "change")} on this device could not be saved and will be lost if you sign out. Sign out anyway?`)) return;
   setQueue([]); setFailed([]);
   state = { branches: [], screens: [], logs: [], movements: [], tickets: [] };
   [LS_KEY, TK_DRAFT].forEach(k => localStorage.removeItem(k));
@@ -1896,7 +1896,7 @@ function opLabel(op) {
 function renderFailed() {
   const box = document.getElementById("failedBanner"), list = getFailed();
   box.style.display = list.length && session ? "block" : "none";
-  box.innerHTML = !list.length ? "" : `<strong>${plural(list.length, "change was", "changes were")} not saved to the sheet.</strong>` + list.map(f => `
+  box.innerHTML = !list.length ? "" : `<strong>${plural(list.length, "change was", "changes were")} not saved.</strong>` + list.map(f => `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;">
       <div style="flex:1 1 240px;min-width:0;overflow-wrap:anywhere;">${esc(opLabel(f.op))}<br><span style="font-size:13px;color:var(--muted);">${esc(f.error)}.${f.partial ? " Check the halls and the history before you enter it again." : ""}</span></div>
       <div style="display:flex;gap:8px;">
@@ -1958,12 +1958,12 @@ function checkSaved(j) {
   expected = [];
   const box = document.getElementById("notKept");
   box.hidden = !notKept.length;
-  if (notKept.length) box.innerHTML = `<div><strong>The Google Sheet did not keep these changes:</strong><br>${notKept.map(x => `${esc(x.name)}: ${esc(x.lost.map(k => FIELD_NAMES[k] || k).join(", "))}`).join("<br>")}<br>${scriptNo < NEEDS_SCRIPT ? `The Apps Script running now is ${j.scriptVersion ? "v" + esc(j.scriptVersion) : "an older version"}. Deploy v${NEEDS_SCRIPT}, sign in again as IT, then check the details.` : "Look in the sheet for two columns with the same title in row 1, or for a protected column."}</div><button type="button" class="btn-secondary btn-sm" onclick="notKept = []; this.parentNode.hidden = true">Close</button>`;
+  if (notKept.length) box.innerHTML = `<div><strong>These changes were not kept:</strong><br>${notKept.map(x => `${esc(x.name)}: ${esc(x.lost.map(k => FIELD_NAMES[k] || k).join(", "))}`).join("<br>")}<br>${scriptNo < NEEDS_SCRIPT ? `The Apps Script running now is ${j.scriptVersion ? "v" + esc(j.scriptVersion) : "an older version"}. Deploy v${NEEDS_SCRIPT}, sign in again as IT, then check the details.` : "Look in the data file for two columns with the same title in row 1, or for a protected column."}</div><button type="button" class="btn-secondary btn-sm" onclick="notKept = []; this.parentNode.hidden = true">Close</button>`;
 }
 function pushOp(action, data, tempId, opts) {
   changeNo++;
   expectSaved(action, data);
-  if (!API_URL) { setPill("Local only (no sheet linked)", "warn"); return; }
+  if (!API_URL) { setPill("Local only (no system link)", "warn"); return; }
   const q = getQueue();
   q.push({ opId: newOpId(), action, data, tempIds: [].concat(tempId || []), resync: !!(opts && opts.resync) });
   setQueue(q);
@@ -1989,7 +1989,7 @@ async function flushQueue() {
         const tries = (op.tries || 0) + 1;
         if (mayPass && tries < MAX_TRIES) {
           setQueue(getQueue().map(o => o.opId === op.opId ? Object.assign(o, { tries }) : o));
-          setPill("Sheet error, will try again: " + res.error, "bad"); fxCheck("busy");
+          setPill("System error, will try again: " + res.error, "bad"); fxCheck("busy");
           return;
         }
         setAside(op, res); needResync = true; q = getQueue(); fxCheck(); continue;
@@ -2024,11 +2024,11 @@ async function syncFromSheet(full) {
     if (mine !== loadNo) return true; // a newer refresh is on its way
     if (seen !== changeNo || getQueue().length) return syncFromSheet(full); // something was changed here meanwhile
     if (j.auth) { endSession("Please sign in again."); return; }
-    if (!j.ok) { setPill("Sheet error: " + (j.error || "unknown"), "bad"); return; }
+    if (!j.ok) { setPill("System error: " + (j.error || "unknown"), "bad"); return; }
     if (!session || session.token !== who) return; // signed out while loading
     showVersion(j.scriptVersion || "");
     checkSaved(j);
-    if (!j.screens.length) { setPill(isAdmin() ? "Sheet is empty - import the xlsx first" : "No halls recorded for this cinema", "bad"); return; }
+    if (!j.screens.length) { setPill(isAdmin() ? "The data file is empty. Import the data first" : "No halls recorded for this cinema", "bad"); return; }
     state.branches = j.branches.map(b => Object.assign({}, b, { zip: String(b.zip), phone: String(b.phone) }));
     state.screens = j.screens.map(r => Object.assign({}, r, {
       screenNum: Number(r.screenNum), ratedHrs: Number(r.ratedHrs), runtimeHrs: Number(r.runtimeHrs),
@@ -2074,7 +2074,7 @@ async function syncNow() {
   btn.disabled = true; btn.classList.add("busy"); btn.textContent = "Syncing…"; filmRun(true);
   let ok = false;
   try { ok = await syncFromSheet(true); } finally { btn.disabled = false; btn.classList.remove("busy"); btn.textContent = "Sync now"; filmRun(false); }
-  if (ok) showToast("Synced with Google Sheets");
+  if (ok) showToast("Synced with 10Star CMMS");
   else showError("Could not sync. Check your internet connection and try again.");
 }
 
@@ -2306,7 +2306,7 @@ function renderDashboard() {
     <div class="card">
       <div class="kpi-label">Maintenance records</div>
       <div class="kpi-val" style="color:var(--green);">${state.logs.length}</div>
-      <div class="kpi-sub">Shared through Google Sheets</div>
+      <div class="kpi-sub">Shared with every device</div>
     </div>
   `;
 
@@ -3476,7 +3476,7 @@ function openFleetEdit(prjId, focusId) {
 }
 
 function openFleetAdd() {
-  if (!state.branches.length) { showError("Link the Google Sheet first (Set Sheet Link)."); return; }
+  if (!state.branches.length) { showError("Set the system link first (Change system link)."); return; }
   fleetMode = "add"; fleetPrjId = "";
   document.getElementById("fleetTitle").textContent = "Add New Screen";
   const br = document.getElementById("flBranch");
