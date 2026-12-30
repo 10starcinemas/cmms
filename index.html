@@ -406,6 +406,7 @@
     /* Result card: on its way, recorded, or waiting on this phone */
     #fx, #stage { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 100; width: min(370px, 100vw - 24px); display: flex; align-items: center; gap: 14px; text-align: left; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 16px; padding: 12px 16px 12px 12px; min-height: 92px; box-shadow: 0 16px 44px var(--shadow); font-weight: 400; }
     #fx > span:last-child, #stage > span:last-child { flex: 1; min-width: 0; }
+    #stage b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     #fx:not(.out), #stage:not(.out) { animation: fxIn .32s cubic-bezier(.2,.9,.3,1.15); } #fx.out, #stage.out { animation: fxOut .22s ease-in forwards; }
     @keyframes fxIn { from { opacity: 0; transform: translate(-50%, 40px); } } @keyframes fxOut { to { opacity: 0; transform: translate(-50%, 30px); } }
     #fx .art, #stage .art { flex: 0 0 112px; height: 68px; } #fx .art svg, #stage .art svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -423,7 +424,7 @@
     .a-hold { animation: hold 2s ease-in-out infinite; } @keyframes hold { 50% { transform: translateY(-3px); } }
     /* Sending a problem report */
     #sendFx { position: fixed; inset: 0; z-index: 95; background: rgba(5,12,28,.9); color: #fff; display: grid; place-content: center; justify-items: center; text-align: center; padding: 20px; animation: stageIn .2s ease-out; }
-    #sendFx svg { width: min(330px, 86vw); height: auto; overflow: visible; } #sendFx h2 { font-family: var(--font-display); font-size: 28px; font-weight: 600; margin-top: 14px; } #sendFx p { color: #C3CFE6; margin-top: 4px; overflow-wrap: anywhere; max-width: 340px; }
+    #sendFx svg { width: min(330px, 86vw); height: auto; overflow: visible; } #sendFx h2 { font-family: var(--font-display); font-size: 28px; font-weight: 600; margin-top: 14px; } #sendFx button { margin-top: 18px; } #sendFx p { color: #C3CFE6; margin-top: 4px; overflow-wrap: anywhere; max-width: 340px; }
     #sendFx .fly { offset-path: path("M58 96 C 110 10, 190 10, 262 84"); offset-rotate: auto; animation: fly 1.5s cubic-bezier(.4,.1,.5,1) infinite; }
     @keyframes fly { 0% { offset-distance: 0%; opacity: 0; } 12% { opacity: 1; } 86% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
     #sendFx .path { animation: dash .5s linear infinite; } #sendFx .env { transform-box: fill-box; transform-origin: center; animation: catch 1.5s ease-out infinite; } @keyframes catch { 0%, 88% { transform: none; } 94% { transform: scale(1.08); } }
@@ -439,7 +440,7 @@
     input[name="chkItem"] { transition: transform .12s; } input[name="chkItem"]:checked { animation: tickPop .28s; } @keyframes tickPop { 40% { transform: scale(1.35); } }
     .bottom-nav button.active svg { animation: popIn .3s; }
     #solveUp:checked { animation: tickPop .28s; }
-    @media (max-width: 760px) { #fx, body:not(.signed-out) #stage { bottom: calc(86px + env(safe-area-inset-bottom)); } }
+    @media (max-width: 760px) { #fx, body:not(.signed-out) #stage { bottom: calc(90px + env(safe-area-inset-bottom)); } }
     @media (pointer: coarse) { button { min-height: 44px; } .btn-sm { min-height: 38px; } input, select, textarea { min-height: 44px; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
@@ -960,7 +961,8 @@
     <g class="env"><rect x="222" y="92" width="84" height="60" rx="8" fill="#F3F6FB"/><path d="m224 97 40 32 40-32" fill="none" stroke="#10264D" stroke-width="4" stroke-linejoin="round"/><circle cx="302" cy="94" r="10" fill="#D4B462"/></g>
     <path class="fly" d="M-17-13 19 0-17 13-10 0Z" fill="#D4B462" stroke="#FFF3CF" stroke-width="1.5" stroke-linejoin="round"/>
   </svg>
-  <h2>Sending your report</h2><p id="sendText"></p>
+  <h2 id="sendTitle">Sending your report</h2><p id="sendText"></p>
+  <button type="button" class="btn-secondary" id="sendBack" onclick="sendBack()" hidden>Back to the form</button>
 </div>
 
 <div class="modal-bg" id="ticketModal" onclick="if(event.target===this)closeTicket()">
@@ -992,7 +994,7 @@
         <button type="submit" id="tkSend" class="btn-report" style="width:100%;margin-top:16px;">Send report</button>
       </form>
     </div>
-    <div id="tkDone" hidden style="text-align:center;padding:18px 4px;">
+    <div id="tkDone" tabindex="-1" hidden style="outline:none;text-align:center;padding:18px 4px;">
       <h2 class="section-title" style="justify-content:center;font-size:28px;margin-bottom:4px;">Report sent</h2>
       <div class="stub"><div><small>Ticket</small><strong id="tkId"></strong><small id="tkStub"></small><i aria-hidden="true"></i></div></div>
       <p id="tkSum" style="color:var(--muted);margin:10px 0 18px;"></p>
@@ -1176,7 +1178,7 @@
   <button type="button" role="menuitem" data-go="tickets" onclick="switchTab('tickets')"><svg class="ic" aria-hidden="true"><use href="#i-tickets"/></svg>Problem tickets <span class="tab-alert" id="mmBadge" hidden></span></button>
 </div>
 
-<button type="button" id="fx" onclick="fxClose()" hidden><span class="art" aria-hidden="true"></span><span aria-live="polite"><b></b><small></small></span></button>
+<div id="fx" onclick="fxClose()" hidden><span class="art" aria-hidden="true"></span><span aria-live="polite"><b></b><small></small></span></div>
 <div class="toast" id="toast" role="status" aria-live="polite">Saved!</div>
 
 <script>
@@ -1328,6 +1330,7 @@ function signInManager(e) {
   signIn("Cinema Manager", "lgMgr", "", sel.value, sel.selectedOptions[0].textContent);
 }
 async function signIn(role, btnId, password, branch, branchName) {
+  const run = signIn.run = (signIn.run || 0) + 1; // only the latest sign-in closes the card
   if (branch) stage(`Opening ${branchName}`, "Signing in");
   const r = await loginPost(btnId, "Opening…", "login", { role, password, branch });
   if (!r.ok || (branch && r.branch !== branch)) stage();
@@ -1337,7 +1340,7 @@ async function signIn(role, btnId, password, branch, branchName) {
   document.getElementById("lgPass").value = "";
   if (state.screens.length) stageOut(); // the last data is on this device, so the portal opens at once
   else stage(branch ? `Opening ${branchName}` : "Opening all cinemas", "Loading your data");
-  enterApp().finally(stageOut);
+  enterApp().finally(() => { if (run === signIn.run) stageOut(); });
 }
 // The small card while a cinema opens. Without a title it closes at once.
 function stage(title, text) {
@@ -1356,11 +1359,11 @@ const FX = {
   move: '<rect x="-17" y="-9" width="34" height="20" rx="4" fill="#F3F6FB" stroke="#8C9AB3" stroke-width="1.500"/><circle cx="-7" cy="1" r="6" fill="#1B4C93"/><path d="M5-3h7M5 3h7" stroke="#8C9AB3" stroke-width="2"/>',
   screen: '<rect x="-18" y="-13" width="36" height="22" rx="2" fill="#FFF3CF" stroke="#B08A2E" stroke-width="2"/><path d="M-12 16h4M-2 16h4M8 16h4" stroke="#1B4C93" stroke-width="5" stroke-linecap="round"/>'
 };
-let fxIds = null, fxMsg = "", fxTimer;
+let fxIds = null, fxHold = false, fxMsg = "", fxTimer;
 function saved(msg, item) {
   if (!API_URL || !getQueue().length) { showToast(msg); return; }
   fxIds = getQueue().map(o => o.opId);
-  fxMsg = msg;
+  fxMsg = msg; fxHold = false;
   fxShow("send", "Saving", "Sending to 10Star CMMS", item);
 }
 const fullLogo = () => document.querySelector(".brand-logo img").src; // the one picture of the logo that the page already has
@@ -1368,7 +1371,7 @@ document.querySelector("#stage .full-logo").setAttribute("href", fullLogo());
 function fxShow(s, msg, text, item) {
   const f = el("fx"), art = f.firstElementChild; clearTimeout(fxTimer);
   f.querySelector("b").textContent = msg;
-  if (s === "send") fxShow.item = FX[item] || FX.paper;
+  if (item || s === "send" && fxIds) fxShow.item = FX[item] || FX.paper;
   f.querySelector("small").textContent = text; f.dataset.s = s; f.className = ""; f.hidden = false;
   el("toast").style.display = "none";
   const rays = [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path class="a-ray" d="M0-33V-41" transform="rotate(${a})"/>`).join("");
@@ -1379,19 +1382,22 @@ function fxShow(s, msg, text, item) {
     : `<svg viewBox="0 0 116 72"><g transform="translate(58 36)"><circle class="a-disc" r="26" fill="#C5302A"/><path d="M0-12V4M0 13v.1" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g></svg>`;
   if (s !== "send") fxTimer = setTimeout(fxClose, s === "done" ? 2400 : 5000);
 }
-function fxClose() { const f = el("fx"); clearTimeout(fxTimer); fxIds = null; if (f.hidden) return; f.className = "out"; fxTimer = setTimeout(() => { f.hidden = true; }, 220); }
-// Called after each answer (or missing answer) from the sheet
+function fxClose() { const f = el("fx"); clearTimeout(fxTimer); fxIds = null; fxHold = false; if (f.hidden) return; f.className = "out"; fxTimer = setTimeout(() => { f.hidden = true; }, 220); }
+// Called after each answer (or missing answer) from the sheet. A refused change closes the card, see setAside.
 function fxCheck(stopped) {
   if (!fxIds) return;
-  const waiting = getQueue().some(o => fxIds.includes(o.opId));
-  if (getFailed().some(f => fxIds.includes(f.op.opId))) { fxIds = null; fxShow("fail", "Not saved", "See the red box at the top of the page"); }
-  else if (!waiting) { fxIds = null; fxShow("done", fxMsg, "Recorded in 10Star CMMS"); }
-  else if (stopped) { fxIds = null; fxShow("wait", "Kept on this device", stopped === "offline" ? "No internet. It sends by itself later" : "The system is busy. It tries again by itself"); }
+  if (!getQueue().some(o => fxIds.includes(o.opId))) {
+    fxIds = null;
+    fxHold = true;
+    if (expected.length) fxShow("send", "Saving", "Checking that it is recorded"); else fxDone(); // edited details are compared with the sheet first
+  }
+  else if (stopped) fxShow("wait", "Kept on this device", stopped === "offline" ? "No internet. It sends by itself later" : "The system is busy. It tries again by itself");
 }
+function fxDone() { if (fxHold) { fxHold = false; fxShow("done", fxMsg, "Recorded in 10Star CMMS"); } }
 function signInAdmin(e) { e.preventDefault(); signIn(ROLE_ADMIN, "lgBtn", document.getElementById("lgPass").value); }
 // Ends the session but keeps changes that are still waiting to sync.
 function endSession(msg) {
-  session = null;
+  session = null; stage();
   localStorage.removeItem(SESSION_KEY);
   applyRole();
   showLogin(API_URL ? "role" : "link", msg);
@@ -1657,10 +1663,12 @@ function closeTicket() {
   if (modalOpener && document.contains(modalOpener)) modalOpener.focus();
   modalOpener = null;
 }
+function sendBack() { el("sendFx").hidden = true; el("tkFormWrap").querySelector("button").focus(); } // the report is still being sent
 async function sendTicket(e) {
   e.preventDefault();
   if (ticketBusy) return;
-  const fail = m => { el("tkErr").textContent = m; el("tkErr").hidden = false; };
+  const open = () => el("ticketModal").style.display === "flex";
+  const fail = m => { el("tkErr").textContent = m; el("tkErr").hidden = false; if (!open()) showError(m); }; // the form may be closed by now
   const hall = state.screens.find(x => x.prjId === el("tkHall").value);
   const sev = document.querySelector('input[name="tkSev"]:checked');
   const data = { prjId: el("tkHall").value, type: el("tkType").value, severity: sev ? sev.value : "", description: el("tkDesc").value.trim(), reporter: el("tkName").value.trim(), phone: el("tkPhone").value.trim() };
@@ -1673,9 +1681,15 @@ async function sendTicket(e) {
   if (dup.length && ticketAsked !== ticketRef && !confirm(`${hall.hallId} already has an open ticket:\n\n${dup.map(t => `${t.id}: ${t.type} (${t.status})`).join("\n")}\n\nOK: this is a different problem, or it got worse. Send it.\nCancel: do not send.`)) return;
   ticketAsked = ticketRef;
   ticketBusy = true; el("tkErr").hidden = true; el("tkSend").disabled = true; el("tkSend").textContent = "Sending…"; el("tkSend").classList.add("busy");
-  el("sendText").textContent = `${hall.hallId}: ${data.type}`; el("sendFx").hidden = false;
+  el("sendTitle").textContent = "Sending your report"; el("sendText").textContent = `${hall.hallId}: ${data.type}`; el("sendBack").hidden = true; el("sendFx").hidden = false;
+  const slow = setTimeout(() => {
+    if (el("sendFx").hidden) return;
+    el("sendTitle").textContent = "Still sending"; el("sendText").textContent = "It takes longer than usual. If the show has stopped, phone the manager now.";
+    el("sendBack").hidden = false; el("sendBack").focus();
+  }, 10000);
   let r = null;
   try { r = await apiPost("addTicket", data); } catch (err) {}
+  clearTimeout(slow);
   ticketBusy = false; el("sendFx").hidden = true; el("tkSend").classList.remove("busy"); el("tkSend").disabled = false; el("tkSend").textContent = "Send report";
   if (!r) { fail("No reply from the server. Check the internet and tap Send report again. If the show has stopped, phone the manager now."); return; }
   if (r.auth) { endSession("Not sent. Please sign in again, then send the report. If the show has stopped, phone the manager now."); return; }
@@ -1686,6 +1700,7 @@ async function sendTicket(e) {
   el("tkSum").textContent = `${hall.hallId}: ${data.type}. ` + (r.emailed ? "The manager has been emailed." : "The ticket is saved, but the email could not be sent. Phone the manager.") + (r.markedDown ? " The screen is marked as down." : "");
   el("tkSum").style.color = r.emailed ? "var(--muted)" : "var(--amber)";
   el("tkFormWrap").hidden = true; el("tkDone").hidden = false;
+  if (open()) el("tkDone").focus({ preventScroll: true }); else showToast(`Report sent: ${r.id}`);
   syncFromSheet(false);
 }
 function renderTickets() {
@@ -1951,12 +1966,13 @@ function expectSaved(action, data) {
 }
 function checkSaved(j) {
   const same = (a, b) => String(a === undefined || a === null ? "" : a).trim() === String(b).trim() || (b !== "" && a !== "" && !/^0\d/.test(b) && Number(a) === Number(b));
-  const refused = getFailed().map(f => f.op.data.code || f.op.data.prjId); // these already have their own message
+  const before = notKept.length, refused = getFailed().map(f => f.op.data.code || f.op.data.prjId); // these already have their own message
   expected.forEach(e => {
     const row = j[e.table].find(r => String(e.table === "branches" ? r.code : r.prjId) === e.key);
     const lost = row && !refused.includes(e.key) ? Object.keys(e.fields).filter(k => !same(row[k], e.fields[k])) : [];
     if (lost.length) notKept.push({ table: e.table, key: e.key, name: e.table === "branches" ? e.key : row.hallId, lost });
   });
+  if (notKept.length > before) { fxHold = false; fxIds = null; fxShow("fail", "Not saved", "See the message at the top of the page"); }
   expected = [];
   const box = document.getElementById("notKept");
   box.hidden = !notKept.length;
@@ -2011,7 +2027,7 @@ async function flushQueue() {
     }
     showSynced("synced");
   } finally { flushing = false; }
-  if (needResync) syncFromSheet(false);
+  if (needResync) syncFromSheet(false).finally(fxDone);
 }
 
 async function syncFromSheet(full) {
@@ -2029,7 +2045,7 @@ async function syncFromSheet(full) {
     if (!j.ok) { setPill("System error: " + (j.error || "unknown"), "bad"); return; }
     if (!session || session.token !== who) return; // signed out while loading
     showVersion(j.scriptVersion || "");
-    checkSaved(j);
+    checkSaved(j); fxDone();
     if (!j.screens.length) { setPill(isAdmin() ? "The data file is empty. Import the data first" : "No halls recorded for this cinema", "bad"); return; }
     state.branches = j.branches.map(b => Object.assign({}, b, { zip: String(b.zip), phone: String(b.phone) }));
     state.screens = j.screens.map(r => Object.assign({}, r, {
@@ -3072,7 +3088,7 @@ function quickLog(prjId, cat) {
 let toastTimer;
 function showToast(msg, isError) {
   const t = document.getElementById("toast");
-  if (isError || !fxIds) fxClose(); // an error is never covered
+  if (isError || !fxIds && !fxHold) fxClose(); // an error is never covered
   t.textContent = msg;
   t.className = "toast" + (isError ? " err" : "");
   t.style.display = "block";
@@ -3520,6 +3536,7 @@ function closeFleetModal() {
   modalOpener = null;
 }
 document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !el("sendFx").hidden) { if (!el("sendBack").hidden) sendBack(); return; } // never closes the form behind it
   if (e.key === "Escape" && document.getElementById("fleetModal").style.display === "flex") closeFleetModal();
   if (e.key === "Escape" && document.getElementById("solveModal").style.display === "flex") closeSolve();
   if (e.key === "Escape" && document.getElementById("branchModal").style.display === "flex") closeBranchEdit();
