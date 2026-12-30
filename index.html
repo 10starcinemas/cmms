@@ -268,7 +268,7 @@
     [hidden] { display: none !important; }
     body.role-manager [data-admin] { display: none !important; }
     #loginView { display: none; }
-    body.signed-out > *:not(#loginView):not(.toast):not(.site-footer):not(script) { display: none !important; }
+    body.signed-out > *:not(#loginView):not(#stage):not(.toast):not(.site-footer):not(script) { display: none !important; }
     /* The logo sits on a white "cinema screen"; a gold line separates it from the form */
     body.signed-out #loginView { display: grid; grid-template-columns: minmax(0, 1fr) 4px minmax(0, 1.1fr); flex: 1; }
     .login-screen { background: #fff; color: #10264D; display: grid; place-content: center; justify-items: center; text-align: center; padding: 40px 28px; }
@@ -390,6 +390,64 @@
       .cards td[data-label="Seats"] { font-size: 13px; }
       .cards td .cv input { width: 100% !important; max-width: 160px; }
     }
+    /* Moving pictures: they only show what really happens (sending, saved, waiting) and never hold up the work */
+    @keyframes spin { to { transform: rotate(1turn); } }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+    @keyframes draw { from { stroke-dashoffset: var(--len, 100); } }
+    @keyframes popIn { 0% { transform: scale(.4); opacity: 0; } 65% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+    @keyframes nudge { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+    .busy::before { content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 9px; vertical-align: -3px; border: 2.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+    .btn-sm.busy::before { width: 12px; height: 12px; margin-right: 6px; border-width: 2px; vertical-align: -1px; }
+    /* Opening a cinema: the projector runs a film leader on the screen until the sheet is read */
+    #stage { position: fixed; inset: 0; z-index: 90; background: #0A1630; color: #fff; display: grid; place-content: center; justify-items: center; text-align: center; padding: 20px; overflow: hidden; animation: stageIn .25s ease-out; }
+    @keyframes stageIn { from { opacity: 0; } }
+    #stage svg { width: min(340px, 84vw); height: auto; display: block; overflow: visible; }
+    #stage h2 { font-family: var(--font-display); font-size: 30px; font-weight: 600; line-height: 1.1; margin-top: 10px; }
+    #stage p { color: #C3CFE6; margin-top: 6px; min-height: 1.5em; }
+    #stage .sweep { transform-origin: 170px 84px; animation: spin 1.1s linear infinite; }
+    #stage .beam { animation: flicker 1.7s linear infinite; }
+    @keyframes flicker { 0%, 100% { opacity: .75; } 12% { opacity: .6; } 20% { opacity: .8; } 55% { opacity: .68; } 70% { opacity: .85; } }
+    #stage .reel { transform-box: fill-box; transform-origin: center; animation: spin 1.6s linear infinite; }
+    #stage.out { pointer-events: none; animation: stageOut .5s cubic-bezier(.5,0,.8,.4) forwards; }
+    #stage.out svg { animation: dive .5s cubic-bezier(.5,0,.8,.4) forwards; transform-origin: 50% 38%; } #stage.out h2, #stage.out p { visibility: hidden; }
+    @keyframes stageOut { 55% { opacity: 1; } to { opacity: 0; visibility: hidden; } } @keyframes dive { to { transform: scale(4.5); } }
+    /* Result card: on its way, recorded, or waiting on this phone */
+    #fx { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 100; width: min(370px, 100vw - 24px); display: flex; align-items: center; gap: 14px; text-align: left; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 16px; padding: 12px 16px 12px 12px; min-height: 92px; box-shadow: 0 16px 44px var(--shadow); font-weight: 400; }
+    #fx > span:last-child { flex: 1; min-width: 0; }
+    #fx:not(.out) { animation: fxIn .32s cubic-bezier(.2,.9,.3,1.15); } #fx.out { animation: fxOut .22s ease-in forwards; }
+    @keyframes fxIn { from { opacity: 0; transform: translate(-50%, 40px); } } @keyframes fxOut { to { opacity: 0; transform: translate(-50%, 30px); } }
+    #fx .art { flex: 0 0 112px; height: 68px; } #fx .art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    #fx b { display: block; font-size: 16px; line-height: 1.25; } #fx small { display: block; font-size: 14px; line-height: 1.3; color: var(--muted); margin-top: 3px; }
+    #fx[data-s="done"] small { color: var(--ok-t); } #fx[data-s="wait"] small { color: var(--warn-t); } #fx[data-s="fail"] small { color: var(--bad-t); }
+    .a-line { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-dasharray: 3 5; stroke-linecap: round; }
+    .a-send .a-line { animation: dash .5s linear infinite; } @keyframes dash { to { stroke-dashoffset: -8; } }
+    .a-send .a-item { animation: travel 1.15s cubic-bezier(.45,.05,.4,1) infinite; }
+    @keyframes travel { 0% { transform: translate(0, 0) scale(.5); opacity: 0; } 18% { opacity: 1; transform: translate(6px, -6px) scale(1); } 50% { transform: translate(31px, -15px) rotate(6deg); } 82% { opacity: 1; transform: translate(56px, -6px) scale(1); } 100% { transform: translate(62px, 2px) scale(.5); opacity: 0; } }
+    .a-ring { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 164; --len: 164; animation: draw .45s ease-out; }
+    .a-disc { transform-box: fill-box; transform-origin: center; animation: popIn .4s .1s backwards; }
+    .a-tick { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; --len: 40; animation: draw .28s .32s ease-out backwards; }
+    .a-ray { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 9 30; animation: ray .5s .3s ease-out backwards; } @keyframes ray { from { stroke-dashoffset: 9; opacity: 0; } }
+    .a-badge { transform-box: fill-box; transform-origin: center; animation: popIn .35s .45s backwards; }
+    .a-hold { animation: hold 2s ease-in-out infinite; } @keyframes hold { 50% { transform: translateY(-3px); } }
+    /* Sending a problem report */
+    #sendFx { position: fixed; inset: 0; z-index: 95; background: rgba(5,12,28,.9); color: #fff; display: grid; place-content: center; justify-items: center; text-align: center; padding: 20px; animation: stageIn .2s ease-out; }
+    #sendFx svg { width: min(330px, 86vw); height: auto; overflow: visible; } #sendFx h2 { font-family: var(--font-display); font-size: 28px; font-weight: 600; margin-top: 14px; } #sendFx p { color: #C3CFE6; margin-top: 4px; overflow-wrap: anywhere; max-width: 340px; }
+    #sendFx .fly { offset-path: path("M58 96 C 110 10, 190 10, 262 84"); offset-rotate: auto; animation: fly 1.5s cubic-bezier(.4,.1,.5,1) infinite; }
+    @keyframes fly { 0% { offset-distance: 0%; opacity: 0; } 12% { opacity: 1; } 86% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+    #sendFx .path { animation: dash .5s linear infinite; } #sendFx .env { transform-box: fill-box; transform-origin: center; animation: catch 1.5s ease-out infinite; } @keyframes catch { 0%, 88% { transform: none; } 94% { transform: scale(1.08); } }
+    /* Report sent: the ticket is printed */
+    .stub { position: relative; width: min(300px, 100%); margin: 14px auto 0; overflow: hidden; padding-top: 8px; }
+    .stub::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; border-radius: 6px; background: #050A16; border: 1px solid var(--border-strong); z-index: 1; }
+    .stub > div { background: #D4B462; color: #17120A; margin: 0 14px; padding: 18px 16px 14px; border-radius: 0 0 12px 12px; animation: print .75s .1s cubic-bezier(.3,.7,.3,1) backwards; -webkit-mask: radial-gradient(circle 9px at 0 62%, #0000 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 62%, #0000 98%, #000) 100% 0 / 51% 100% no-repeat; mask: radial-gradient(circle 9px at 0 62%, #0000 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 62%, #0000 98%, #000) 100% 0 / 51% 100% no-repeat; }
+    @keyframes print { 0% { transform: translateY(-104%); } 30% { transform: translateY(-66%); } 38% { transform: translateY(-66%); } 68% { transform: translateY(-26%); } 76% { transform: translateY(-26%); } 100% { transform: none; } }
+    .stub small { display: block; font-size: 14px; font-weight: 500; } .stub strong { display: block; font-family: var(--font-display); font-size: 40px; font-weight: 700; line-height: 1.1; } .stub i { display: block; height: 22px; margin-top: 18px; background: repeating-linear-gradient(90deg, #17120A 0 2px, #0000 2px 5px, #17120A 5px 6px, #0000 6px 10px); }
+    #tkDone h2, #tkSum, #tkDone > button { animation: rise .35s .5s backwards; }
+    #tkErr:not([hidden]), #lgMsg:not([hidden]).bad { animation: nudge .4s; }
+    /* Small touches */
+    input[name="chkItem"] { transition: transform .12s; } input[name="chkItem"]:checked { animation: tickPop .28s; } @keyframes tickPop { 40% { transform: scale(1.35); } }
+    .bottom-nav button.active svg { animation: popIn .3s; }
+    #solveUp:checked { animation: tickPop .28s; }
+    @media (max-width: 760px) { #fx { bottom: calc(86px + env(safe-area-inset-bottom)); } }
     @media (pointer: coarse) { button { min-height: 44px; } .btn-sm { min-height: 38px; } input, select, textarea { min-height: 44px; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
@@ -895,6 +953,28 @@
 
 <footer class="site-footer">10STAR CINEMAS SDN. BHD. - 2026 - Designed by EL<div id="versionLine" style="margin-top:4px;font-size:12px;letter-spacing:0;"></div></footer>
 
+<div id="stage" role="status" hidden>
+  <svg viewBox="0 0 340 236" aria-hidden="true">
+    <defs><linearGradient id="stBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFE7A8" stop-opacity=".95"/><stop offset="1" stop-color="#FFE7A8" stop-opacity=".12"/></linearGradient><clipPath id="stScr"><rect x="44" y="10" width="252" height="148" rx="5"/></clipPath></defs>
+    <rect x="37" y="3" width="266" height="162" rx="10" fill="#D4B462"/>
+    <g clip-path="url(#stScr)"><rect x="44" y="10" width="252" height="148" fill="#FBF6E6"/><path class="sweep" d="M170 84V-116A200 200 0 0 1 370 84Z" fill="#E6DDC2"/><path d="M44 84H296M170 10V158" stroke="#10264D" stroke-width="1.5" opacity=".45"/><circle cx="170" cy="84" r="60" fill="none" stroke="#10264D" stroke-width="3"/><circle cx="170" cy="84" r="51" fill="none" stroke="#10264D" stroke-width="2"/><path d="m170 50 8 23 25 1-20 15 7 24-20-14-20 14 7-24-20-15 25-1Z" fill="#D4B462"/><path d="m170 50 8 23-8 26-20 14 7-24-20-15 25-1Z" fill="#1B4C93"/></g>
+    <path class="beam" d="M165 200 44 158H296L175 200Z" fill="url(#stBeam)"/>
+    <path class="reel" fill="#8FA6CF" fill-rule="evenodd" d="M148 196a12 12 0 1 1 0 24a12 12 0 0 1 0-24Zm0 2.500a3 3 0 1 0 0 6a3 3 0 0 0 0-6Zm-5.500 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6Zm11 0a3 3 0 1 0 0 6a3 3 0 0 0 0-6Z"/><path class="reel" fill="#8FA6CF" fill-rule="evenodd" d="M192 196a12 12 0 1 1 0 24a12 12 0 0 1 0-24Zm0 2.500a3 3 0 1 0 0 6a3 3 0 0 0 0-6Zm-5.500 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6Zm11 0a3 3 0 1 0 0 6a3 3 0 0 0 0-6Z"/>
+    <rect x="140" y="212" width="60" height="24" rx="6" fill="#F3F6FB"/><rect x="161" y="198" width="18" height="16" rx="3" fill="#D4B462"/><circle cx="191" cy="224" r="3" fill="#2FBF62"/>
+  </svg>
+  <h2 id="stTitle"></h2><p id="stText"></p>
+</div>
+
+<div id="sendFx" role="status" hidden>
+  <svg viewBox="0 0 320 170" aria-hidden="true">
+    <path class="path" d="M58 96C110 10 190 10 262 84" fill="none" stroke="#5B729F" stroke-width="2.5" stroke-dasharray="3 5" stroke-linecap="round"/>
+    <rect x="28" y="70" width="56" height="94" rx="10" fill="#F3F6FB"/><rect x="33" y="78" width="46" height="74" rx="4" fill="#C5302A"/><path d="M56 96v22M56 128v1" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+    <g class="env"><rect x="222" y="92" width="84" height="60" rx="8" fill="#F3F6FB"/><path d="m224 97 40 32 40-32" fill="none" stroke="#10264D" stroke-width="4" stroke-linejoin="round"/><circle cx="302" cy="94" r="10" fill="#D4B462"/></g>
+    <path class="fly" d="M-17-13 19 0-17 13-10 0Z" fill="#D4B462" stroke="#FFF3CF" stroke-width="1.5" stroke-linejoin="round"/>
+  </svg>
+  <h2>Sending your report</h2><p id="sendText"></p>
+</div>
+
 <div class="modal-bg" id="ticketModal" onclick="if(event.target===this)closeTicket()">
   <div class="modal-card" style="max-width:640px;" role="dialog" aria-modal="true" aria-labelledby="tkTitle">
     <div id="tkFormWrap">
@@ -926,7 +1006,7 @@
     </div>
     <div id="tkDone" hidden style="text-align:center;padding:18px 4px;">
       <h2 class="section-title" style="justify-content:center;font-size:28px;margin-bottom:4px;">Report sent</h2>
-      <p style="font-size:17px;">Ticket <strong id="tkId" style="color:var(--accent-text);"></strong></p>
+      <div class="stub"><div><small>Ticket</small><strong id="tkId"></strong><small id="tkStub"></small><i aria-hidden="true"></i></div></div>
       <p id="tkSum" style="color:var(--muted);margin:10px 0 18px;"></p>
       <button class="btn-primary" onclick="closeTicket()">Done</button>
     </div>
@@ -1108,6 +1188,7 @@
   <button type="button" role="menuitem" data-go="tickets" onclick="switchTab('tickets')"><svg class="ic" aria-hidden="true"><use href="#i-tickets"/></svg>Problem tickets <span class="tab-alert" id="mmBadge" hidden></span></button>
 </div>
 
+<button type="button" id="fx" onclick="fxClose()" hidden><span class="art" aria-hidden="true"></span><span aria-live="polite"><b></b><small></small></span></button>
 <div class="toast" id="toast" role="status" aria-live="polite">Saved!</div>
 
 <script>
@@ -1212,7 +1293,7 @@ async function loadCinemas() {
 }
 function loginMsg(text, bad) {
   const m = document.getElementById("lgMsg");
-  m.textContent = text; m.hidden = !text; m.style.color = bad ? "var(--bad-t)" : "var(--muted)";
+  m.textContent = text; m.hidden = !text; m.className = bad ? "bad" : ""; m.style.color = bad ? "var(--bad-t)" : "var(--muted)";
 }
 function togglePasswords(on) { document.querySelectorAll("#loginView input[data-pw]").forEach(i => { i.type = on ? "text" : "password"; }); }
 
@@ -1248,10 +1329,10 @@ function enterApp() {
 }
 async function loginPost(btnId, busy, action, data) {
   const b = document.getElementById(btnId), label = b.textContent;
-  b.disabled = true; b.textContent = busy; loginMsg(""); filmRun(true);
+  b.disabled = true; b.classList.add("busy"); b.textContent = busy; loginMsg(""); filmRun(true);
   try { return await apiPost(action, data); }
   catch (e) { return { ok: false, error: "No reply from the server. Check the internet connection and try again." }; }
-  finally { b.disabled = false; b.textContent = label; filmRun(false); }
+  finally { b.disabled = false; b.classList.remove("busy"); b.textContent = label; filmRun(false); }
 }
 function signInManager(e) {
   e.preventDefault();
@@ -1259,12 +1340,63 @@ function signInManager(e) {
   signIn("Cinema Manager", "lgMgr", "", sel.value, sel.selectedOptions[0].textContent);
 }
 async function signIn(role, btnId, password, branch, branchName) {
+  if (branch) stage(`Opening ${branchName}`, "Signing in");
   const r = await loginPost(btnId, "Opening…", "login", { role, password, branch });
+  if (!r.ok || (branch && r.branch !== branch)) stage();
   if (!r.ok) { loginMsg(r.error === "Unauthorized" || r.error === "Please sign in again" ? "The Apps Script has not been updated for this login yet." : r.error, true); return; }
   if (branch && r.branch !== branch) { loginMsg("The Apps Script has not been updated for this login yet.", true); return; }
   startSession(Object.assign(r, { branchName }));
   document.getElementById("lgPass").value = "";
-  enterApp();
+  if (state.screens.length) stageOut(); // the last data is on this device, so the portal opens at once
+  else stage(branch ? `Opening ${branchName}` : "Opening all cinemas", "Reading the Google Sheet");
+  enterApp().finally(stageOut);
+}
+// The film leader on the sign-in screen. Without a title it closes at once.
+function stage(title, text) {
+  const s = el("stage"); clearTimeout(stage.t);
+  if (!title) { s.hidden = true; return; }
+  el("stTitle").textContent = title; el("stText").textContent = text; s.className = ""; s.hidden = false;
+}
+function stageOut() {
+  const s = el("stage"); if (s.hidden || s.className) return;
+  s.className = "out"; stage.t = setTimeout(() => { s.hidden = true; }, 520);
+}
+// Result card. "Recorded" shows only after the Google Sheet has answered; without internet it says that the change waits here.
+const FX = {
+  paper: '<rect x="-13" y="-17" width="26" height="34" rx="3" fill="#fff" stroke="#8C9AB3" stroke-width="1.5"/><path d="M-7-9H7M-2-2H7M-2 5H7" stroke="#8C9AB3" stroke-width="2.5" stroke-linecap="round"/><path d="m-9-2 1.500 2 3-3.500M-9 5l1.500 2 3-3.500" fill="none" stroke="#08704D" stroke-width="1.800"/>',
+  lamp: '<path d="M0-17a13 13 0 0 1 7 24v4H-7V7A13 13 0 0 1 0-17Z" fill="#FFE08A" stroke="#B08A2E" stroke-width="1.500"/><path d="M-6 14H6M-4 18H4" stroke="#8C9AB3" stroke-width="3" stroke-linecap="round"/>',
+  move: '<rect x="-17" y="-9" width="34" height="20" rx="4" fill="#F3F6FB" stroke="#8C9AB3" stroke-width="1.500"/><circle cx="-7" cy="1" r="6" fill="#1B4C93"/><path d="M5-3h7M5 3h7" stroke="#8C9AB3" stroke-width="2"/>',
+  screen: '<rect x="-18" y="-13" width="36" height="22" rx="2" fill="#FFF3CF" stroke="#B08A2E" stroke-width="2"/><path d="M-12 16h4M-2 16h4M8 16h4" stroke="#1B4C93" stroke-width="5" stroke-linecap="round"/>'
+};
+let fxIds = null, fxMsg = "", fxTimer;
+function saved(msg, item) {
+  if (!API_URL || !getQueue().length) { showToast(msg); return; }
+  fxIds = getQueue().map(o => o.opId);
+  fxMsg = msg;
+  fxShow("send", "Saving", "On its way to the Google Sheet", item);
+}
+function fxShow(s, msg, text, item) {
+  const f = el("fx"), art = f.firstElementChild; clearTimeout(fxTimer);
+  f.querySelector("b").textContent = msg;
+  if (s === "send") fxShow.item = FX[item] || FX.paper;
+  f.querySelector("small").textContent = text; f.dataset.s = s; f.className = ""; f.hidden = false;
+  el("toast").style.display = "none";
+  const rays = [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path class="a-ray" d="M0-33V-41" transform="rotate(${a})"/>`).join("");
+  const phone = '<rect x="4" y="14" width="26" height="44" rx="5" fill="#10264D"/><rect x="7" y="19" width="20" height="32" rx="2" fill="#6FB0FF"/>', sheet = '<rect x="80" y="14" width="32" height="42" rx="4" fill="#08704D"/><path d="M86 26h20v22H86zM86 33h20M86 40.500h20M95 26v22" fill="none" stroke="#fff" stroke-width="2"/>';
+  art.innerHTML = s === "send" ? `<svg class="a-send" viewBox="0 0 116 72"><path class="a-line" d="M33 34Q57 8 78 34"/>${phone}${sheet}<g class="a-item"><g transform="translate(26 36) scale(.8)">${fxShow.item}</g></g></svg>`
+    : s === "done" ? `<svg viewBox="0 0 116 84"><g transform="translate(58 42)">${rays}<circle class="a-disc" r="24" fill="#08704D"/><circle class="a-ring" r="26" transform="rotate(-90)"/><path class="a-tick" d="m-11 0 8 8 14-16"/><g class="a-badge"><g transform="translate(29 20) scale(.72)">${fxShow.item}</g></g></g></svg>`
+    : s === "wait" ? `<svg viewBox="0 0 116 72"><rect x="38" y="2" width="42" height="68" rx="7" fill="#10264D" stroke="var(--border-strong)"/><rect x="42" y="9" width="34" height="52" rx="3" fill="#C8DCF8"/><g class="a-hold"><g transform="translate(59 35)">${fxShow.item}</g></g><g transform="translate(94 20)" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linecap="round"><path d="M-10-3a15 15 0 0 1 20 0M-5 3a8 8 0 0 1 10 0M0 9v.1M-11 11 11-11"/></g></svg>`
+    : `<svg viewBox="0 0 116 72"><g transform="translate(58 36)"><circle class="a-disc" r="26" fill="#C5302A"/><path d="M0-12V4M0 13v.1" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g></svg>`;
+  if (s !== "send") fxTimer = setTimeout(fxClose, s === "done" ? 2400 : 5000);
+}
+function fxClose() { const f = el("fx"); clearTimeout(fxTimer); fxIds = null; if (f.hidden) return; f.className = "out"; fxTimer = setTimeout(() => { f.hidden = true; }, 220); }
+// Called after each answer (or missing answer) from the sheet
+function fxCheck(stopped) {
+  if (!fxIds) return;
+  const waiting = getQueue().some(o => fxIds.includes(o.opId));
+  if (getFailed().some(f => fxIds.includes(f.op.opId))) { fxIds = null; fxShow("fail", "Not saved to the sheet", "See the red box at the top of the page"); }
+  else if (!waiting) { fxIds = null; fxShow("done", fxMsg, "Recorded in the Google Sheet"); }
+  else if (stopped) { fxIds = null; fxShow("wait", "Kept on this device", stopped === "offline" ? "No internet. It sends by itself later" : "The sheet is busy. It tries again by itself"); }
 }
 function signInAdmin(e) { e.preventDefault(); signIn(ROLE_ADMIN, "lgBtn", document.getElementById("lgPass").value); }
 // Ends the session but keeps changes that are still waiting to sync.
@@ -1550,16 +1682,17 @@ async function sendTicket(e) {
   const dup = ticketDup();
   if (dup.length && ticketAsked !== ticketRef && !confirm(`${hall.hallId} already has an open ticket:\n\n${dup.map(t => `${t.id}: ${t.type} (${t.status})`).join("\n")}\n\nOK: this is a different problem, or it got worse. Send it.\nCancel: do not send.`)) return;
   ticketAsked = ticketRef;
-  ticketBusy = true; el("tkErr").hidden = true; el("tkSend").disabled = true; el("tkSend").textContent = "Sending…";
+  ticketBusy = true; el("tkErr").hidden = true; el("tkSend").disabled = true; el("tkSend").textContent = "Sending…"; el("tkSend").classList.add("busy");
+  el("sendText").textContent = `${hall.hallId}: ${data.type}`; el("sendFx").hidden = false;
   let r = null;
   try { r = await apiPost("addTicket", data); } catch (err) {}
-  ticketBusy = false; el("tkSend").disabled = false; el("tkSend").textContent = "Send report";
+  ticketBusy = false; el("sendFx").hidden = true; el("tkSend").classList.remove("busy"); el("tkSend").disabled = false; el("tkSend").textContent = "Send report";
   if (!r) { fail("No reply from the server. Check the internet and tap Send report again. If the show has stopped, phone the manager now."); return; }
   if (r.auth) { endSession("Not sent. Please sign in again, then send the report. If the show has stopped, phone the manager now."); return; }
   if (!r.ok) { fail(r.error === "Unknown action" ? "Not sent. Tickets are not set up in the Apps Script yet. Phone the manager instead." : "Not sent. " + (r.error || "Try again.")); return; }
   lsSet("10star_tk_name", data.reporter); lsSet("10star_tk_phone", data.phone);
   clearTicketDraft();
-  el("tkId").textContent = r.id;
+  el("tkId").textContent = r.id; el("tkStub").textContent = hall.hallId;
   el("tkSum").textContent = `${hall.hallId}: ${data.type}. ` + (r.emailed ? "The manager has been emailed." : "The ticket is saved, but the email could not be sent. Phone the manager.") + (r.markedDown ? " The screen is marked as down." : "");
   el("tkSum").style.color = r.emailed ? "var(--muted)" : "var(--amber)";
   el("tkFormWrap").hidden = true; el("tkDone").hidden = false;
@@ -1633,7 +1766,7 @@ function saveSolve(e) {
     pushOp("editScreen", { prjId: down.prjId, fields: { status: "Active" } }, null, { resync: true });
   }
   saveState(); closeSolve(); renderAll();
-  showToast(edit ? `${t.id}: note saved` : `${t.id}: Solved`);
+  saved(edit ? `${t.id}: note saved` : `${t.id}: Solved`, edit ? "paper" : "screen");
 }
 function setTicketStatus(id, status) {
   const t = state.tickets.find(x => x.id === id);
@@ -1647,7 +1780,7 @@ function setTicketStatus(id, status) {
     pushOp("editScreen", { prjId: x.prjId, fields: { status: "Active" } }, null, { resync: true });
   }
   saveState(); renderAll();
-  showToast(`${id}: ${status}`);
+  saved(`${id}: ${status}`, status === "Solved" ? "screen" : "paper");
 }
 
 // Cinemas with a photo in the images folder, named by branch code (for example images/BKT.webp).
@@ -1860,7 +1993,7 @@ async function flushQueue() {
       const op = q[0];
       let res;
       try { res = await apiPost(op.action, op.data, op.opId); }
-      catch (e) { setPill(`Offline. ${plural(q.length, "change")} waiting to sync`, "warn"); return; }
+      catch (e) { setPill(`Offline. ${plural(q.length, "change")} waiting to sync`, "warn"); fxCheck("offline"); return; }
       if (res.auth) { endSession("Please sign in again. Your unsent changes are kept on this device."); return; }
       if (!res.ok) {
         // An older Apps Script does not send "retry", but its temporary errors start with "Error:" or "Exception:".
@@ -1868,10 +2001,10 @@ async function flushQueue() {
         const tries = (op.tries || 0) + 1;
         if (mayPass && tries < MAX_TRIES) {
           setQueue(getQueue().map(o => o.opId === op.opId ? Object.assign(o, { tries }) : o));
-          setPill("Sheet error, will try again: " + res.error, "bad");
+          setPill("Sheet error, will try again: " + res.error, "bad"); fxCheck("busy");
           return;
         }
-        setAside(op, res); needResync = true; q = getQueue(); continue;
+        setAside(op, res); needResync = true; q = getQueue(); fxCheck(); continue;
       }
       if (res.hoursKept) showError(`${opLabel(op)}: saved in the history. The hall keeps its newer lamp hours.`);
       const tmpIds = op.tempIds || (op.tempId ? [op.tempId] : []);
@@ -1884,7 +2017,7 @@ async function flushQueue() {
         saveState(); renderLogs();
       }
       needResync = true; // read the sheet again, so the page always shows what was really saved
-      dropOp(op.opId); q = getQueue(); // re-read: new changes may have been queued meanwhile
+      dropOp(op.opId); q = getQueue(); fxCheck(); // re-read: new changes may have been queued meanwhile
     }
     showSynced("synced");
   } finally { flushing = false; }
@@ -1950,9 +2083,9 @@ function filmRun(on) {
 async function syncNow() {
   if (!API_URL) { showError("Sign in first."); return; }
   const btn = document.getElementById("syncBtn");
-  btn.disabled = true; btn.textContent = "Syncing…"; filmRun(true);
+  btn.disabled = true; btn.classList.add("busy"); btn.textContent = "Syncing…"; filmRun(true);
   let ok = false;
-  try { ok = await syncFromSheet(true); } finally { btn.disabled = false; btn.textContent = "Sync now"; filmRun(false); }
+  try { ok = await syncFromSheet(true); } finally { btn.disabled = false; btn.classList.remove("busy"); btn.textContent = "Sync now"; filmRun(false); }
   if (ok) showToast("Synced with Google Sheets");
   else showError("Could not sync. Check your internet connection and try again.");
 }
@@ -2026,7 +2159,7 @@ function markScreenActive(prjId) {
   saveState();
   pushOp("editScreen", { prjId: x.prjId, fields: { status: "Active" } });
   renderAll();
-  showToast(`${x.hallId} is Active again`);
+  saved(`${x.hallId} is Active again`, "screen");
 }
 
 function updateAlertIndicators(down) {
@@ -2111,7 +2244,7 @@ function saveLampHours() {
   closeLampModal();
   renderAll();
   const todo = screensNeedingLampUpdate().length;
-  showToast(`Lamp hours saved for ${plural(updates.length, "hall")}.` + (todo ? ` ${todo} still to do.` : " All done this month."));
+  saved(`Lamp hours saved for ${plural(updates.length, "hall")}.` + (todo ? ` ${todo} still to do.` : " All done this month."), "lamp");
 }
 
 function renderDashboard() {
@@ -2585,7 +2718,7 @@ function submitSwap(a, hoursInput, checked) {
   renderAll();
   initSwapFormReset();
   switchTab("registry");
-  showToast(group === "other" ? "Saved" : `Swap saved. Registry updated for ${A0.hallId} and ${B0.hallId}.`);
+  saved(group === "other" ? "Saved" : `Swap saved. Registry updated for ${A0.hallId} and ${B0.hallId}.`, "move");
 }
 
 function lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
@@ -2675,7 +2808,7 @@ function submitMaintenance(e) {
   initSwapFormReset(); // the next record starts clean, on the same hall
   document.getElementById("fProjector").value = s.prjId; onProjectorSelect();
   switchTab("logs");
-  showToast(cat === "Lamp Replacement" ? "Lamp swap logged & hours reset to 0!" : "Maintenance record saved!");
+  saved(cat === "Lamp Replacement" ? "Lamp swap logged & hours reset to 0!" : "Maintenance record saved!", cat === "Lamp Replacement" ? "lamp" : "paper");
 }
 
 function renderLogs() {
@@ -2921,7 +3054,7 @@ function saveBranch(e) {
   if (Object.keys(f).length) pushOp("updateBranch", { code: b.code, fields: f });
   jobs.forEach(([x, c]) => pushOp("editScreen", { prjId: x.prjId, fields: c }));
   closeBranchEdit(); renderAll();
-  showToast(`Saved ${b.code} details` + (jobs.length ? ` and ${plural(jobs.length, "hall")}` : ""));
+  saved(`Saved ${b.code} details` + (jobs.length ? ` and ${plural(jobs.length, "hall")}` : ""));
 }
 
 function openBranchInRegistry(code) {
@@ -2949,6 +3082,7 @@ function quickLog(prjId, cat) {
 let toastTimer;
 function showToast(msg, isError) {
   const t = document.getElementById("toast");
+  if (isError || !fxIds) fxClose(); // an error is never covered
   t.textContent = msg;
   t.className = "toast" + (isError ? " err" : "");
   t.style.display = "block";
@@ -3150,7 +3284,7 @@ function afterMovementSaved(msg) {
   setToday("mvDate");
   mvPrefillKey = "";
   renderAll();
-  showToast(msg);
+  saved(msg, "move");
 }
 
 function submitMovement(e) {
@@ -3449,7 +3583,7 @@ function saveFleet(e) {
     saveState();
     todo.forEach(([y, c]) => pushOp("editScreen", { prjId: y.prjId, fields: c }));
     closeFleetModal(); renderAll();
-    showToast(todo.length === 1 ? `Saved ${Object.keys(todo[0][1]).length} change(s) for ${todo[0][0].hallId}` : `Saved for ${todo.length} halls of ${x.branch}`);
+    saved(todo.length === 1 ? `Saved ${Object.keys(todo[0][1]).length} change(s) for ${todo[0][0].hallId}` : `Saved for ${todo.length} halls of ${x.branch}`);
     return;
   }
   const code = val("flBranch"), n = Number(val("flScreenNum"));
@@ -3465,7 +3599,7 @@ function saveFleet(e) {
   saveState();
   pushOp("addScreen", { screen: sendScreen }, [], { resync: true });
   closeFleetModal(); renderAll();
-  showToast(`Added ${ids.hallId}`);
+  saved(`Added ${ids.hallId}`, "screen");
 }
 
 let branchTouched = false;
