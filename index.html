@@ -195,8 +195,8 @@
     .form-group { display: flex; flex-direction: column; gap: 6px; }
     .form-grid > .form-group { justify-content: flex-end; } /* boxes in a row stay level even when a label wraps */
     .form-grid .form-group > :is(input, select) { min-height: 42px; box-sizing: border-box; }
-    .scan-row { display: flex; gap: 8px; } /* the button stands beside the list, so the boxes in the row stay level */
-    .scan-row select { flex: 1; min-width: 0; min-height: 42px; }
+    .scan-row { display: flex; flex-wrap: wrap; gap: 8px; } /* the button stands beside the list, so the boxes in the row stay level */
+    .scan-row select { flex: 1; min-width: 8em; min-height: 42px; padding-left: 10px; padding-right: 4px; } /* the hall code always fits */
     .form-group label { font-size: 13px; font-weight: 500; color: var(--muted); }
     .checklist-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-top: 6px; }
     .check-item {
@@ -243,7 +243,7 @@
     .tk-note { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; margin-bottom: 14px; }
     .tk-dup { border-color: var(--warn-t); color: var(--warn-t); margin-bottom: 0; }
     .tk-note[hidden] { display: none; }
-    .cam-btn { flex: none; white-space: nowrap; }
+    .cam-btn { flex: none; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
     #camVideo { display: block; width: 100%; height: min(56vh, 420px); object-fit: cover; border-radius: 10px; background: #000; }
     .scan-facts { list-style: none; margin: 0 0 16px; padding: 0; line-height: 1.7; }
     /* Dialog, toast, footer */
@@ -2440,7 +2440,7 @@ function refreshProjectorOptions() {
   if (!fp) return;
   const cur = fp.value;
   const mine = lsGet("10star_cmms_branch");
-  const opt = x => `<option value="${esc(x.prjId)}">${esc(x.prjId)} | ${esc(x.prjMake)} ${esc(x.prjModel)} (${esc(x.hallId)})</option>`;
+  const opt = x => `<option value="${esc(x.prjId)}">${esc(x.hallId)} | ${esc(x.prjMake)} ${esc(x.prjModel)}</option>`;
   const ordered = mine && mine !== "ALL" ? [...state.screens.filter(x => x.branch === mine), ...state.screens.filter(x => x.branch !== mine)] : state.screens;
   fp.innerHTML = ordered.map(opt).join("");
   if (state.screens.some(x => x.prjId === cur)) fp.value = cur;
