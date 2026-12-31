@@ -195,6 +195,8 @@
     .form-group { display: flex; flex-direction: column; gap: 6px; }
     .form-grid > .form-group { justify-content: flex-end; } /* boxes in a row stay level even when a label wraps */
     .form-grid .form-group > :is(input, select) { min-height: 42px; box-sizing: border-box; }
+    .scan-row { display: flex; gap: 8px; } /* the button stands beside the list, so the boxes in the row stay level */
+    .scan-row select { flex: 1; min-width: 0; min-height: 42px; }
     .form-group label { font-size: 13px; font-weight: 500; color: var(--muted); }
     .checklist-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; margin-top: 6px; }
     .check-item {
@@ -241,7 +243,7 @@
     .tk-note { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; margin-bottom: 14px; }
     .tk-dup { border-color: var(--warn-t); color: var(--warn-t); margin-bottom: 0; }
     .tk-note[hidden] { display: none; }
-    .cam-btn { align-self: flex-start; margin-top: 8px; }
+    .cam-btn { flex: none; white-space: nowrap; }
     #camVideo { display: block; width: 100%; height: min(56vh, 420px); object-fit: cover; border-radius: 10px; background: #000; }
     .scan-facts { list-style: none; margin: 0 0 16px; padding: 0; line-height: 1.7; }
     /* Dialog, toast, footer */
@@ -571,8 +573,7 @@
         <div class="form-grid" style="margin-bottom:16px;">
           <div class="form-group">
             <label>Scan / Select Projector QR Tag *</label>
-            <select id="fProjector" required onchange="onProjectorSelect(); saveDraft()"></select>
-            <button type="button" class="btn-secondary btn-sm cam-btn" onclick="openCam('service')">Scan QR tag</button>
+            <div class="scan-row"><select id="fProjector" required onchange="onProjectorSelect(); saveDraft()"></select><button type="button" class="btn-secondary btn-sm cam-btn" onclick="openCam('service')">Scan QR tag</button></div>
           </div>
           <div class="form-group">
             <label>Auto-Linked Branch & Hall</label>
@@ -906,7 +907,7 @@
       <form onsubmit="sendTicket(event)" oninput="saveTicketDraft()" onchange="saveTicketDraft()">
         <div class="form-grid">
           <div class="form-group"><label for="tkBranch">Branch *</label><select id="tkBranch" required onchange="ticketRef = newTicketRef(); ticketHalls()"></select></div>
-          <div class="form-group"><label for="tkHall">Hall *</label><select id="tkHall" required onchange="ticketRef = newTicketRef(); ticketDup()"></select><button type="button" class="btn-secondary btn-sm cam-btn" onclick="openCam('ticket')">Scan QR tag</button></div>
+          <div class="form-group"><label for="tkHall">Hall *</label><div class="scan-row"><select id="tkHall" required onchange="ticketRef = newTicketRef(); ticketDup()"></select><button type="button" class="btn-secondary btn-sm cam-btn" onclick="openCam('ticket')">Scan QR tag</button></div></div>
           <div id="tkDup" hidden class="tk-note tk-dup" role="status" style="grid-column:1/-1;"></div>
           <div class="form-group" style="grid-column:1/-1;"><label for="tkType">What is the problem? *</label>
             <select id="tkType" required onchange="ticketRef = newTicketRef()"><option value="">Choose one</option><option>No picture</option><option>Picture quality (dark, blurry, wrong colour)</option><option>No sound or bad sound</option><option>Movie or KDM will not play</option><option>Projector error or alarm</option><option>Server or network</option><option>Something else</option></select></div>
