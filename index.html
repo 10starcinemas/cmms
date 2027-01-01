@@ -2455,6 +2455,8 @@ document.getElementById("mntMore").addEventListener("invalid", e => {
   const first = document.querySelector("#mntForm :invalid:not(fieldset)");
   if (e.target === first) setTimeout(() => first.scrollIntoView({ block: "center" }), 0);
 }, true);
+// Browsers bring only the typing line of a tall box into view; this brings the whole box above the Save bar
+document.getElementById("mntForm").addEventListener("focusin", e => { if (e.target.id === "fNotes") e.target.scrollIntoView({ block: "nearest" }); });
 document.getElementById("mntForm").addEventListener("reset", () => { moreFor = ""; document.getElementById("mntMore").open = false; });
 function formCounts() {
   const all = document.querySelectorAll('input[name="chkItem"]'), on = [...all].filter(c => c.checked).length;
