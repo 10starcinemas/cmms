@@ -456,7 +456,7 @@
       #ticketBody td:nth-child(3)::before, #logsBody td:nth-child(7)::before { content: none; }
       #ticketBody td:nth-child(3) .cv, #logsBody td:nth-child(7) .cv { text-align: left; }
       :is(#watchlistBody, #registryBody, #ticketBody, #kdmPreviewBody) td.act { order: 5; padding-top: 10px; margin-top: 6px; }
-      #kdmPreviewBody td[data-label="Hall"] .cv { text-align: left; } #kdmPreviewBody td.act button { width: 100%; }
+      #kdmPreviewBody td[data-label="Hall"] .cv { text-align: left; } #kdmPreviewBody td.act button { width: 100%; min-height: 40px; }
       .kdm-pick > * { flex: 1 1 100%; } .kdm-pick select { width: 100%; }
       .ph-line { display: block; font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 2px; }
       #watchlistBody :is(td[data-label="Projector"], td[data-label="Light"], td[data-label="Hours"]) { display: none; }
@@ -2058,12 +2058,14 @@ function initDropdowns() {
   const bf = document.getElementById("branchFilter");
   const kb = document.getElementById("kdmBranchSelect");
   bf.innerHTML = `<option value="ALL">All ${state.branches.length} Branches (${state.screens.length} Screens)</option>`;
+  const kdmWas = kb.value; // a sync keeps the cinema that was chosen for the KDM sheet
   kb.innerHTML = "";
   state.branches.forEach(b => {
     const count = state.screens.filter(s => s.branch === b.code).length;
     bf.innerHTML += `<option value="${esc(b.code)}">${esc(b.code)} — ${esc(b.name)} (${count})</option>`;
     kb.innerHTML += `<option value="${esc(b.code)}">${esc(b.code)} — ${esc(b.name)} (${esc(b.city)})</option>`;
   });
+  if (state.branches.some(b => b.code === kdmWas)) kb.value = kdmWas;
 
   refreshProjectorOptions();
   setToday("fDate");
@@ -2810,24 +2812,23 @@ function renderKdmPreview() {
     + fact("Address", list([b.address, [b.zip, b.city].map(has).filter(Boolean).join(" "), b.state]));
   document.getElementById("kdmHallCount").textContent = plural(halls.length, "hall");
 
-  const gaps = kdmGaps(halls);
-  if (!has(b.kdmEmail)) gaps.unshift("KDM delivery email");
+  const gaps = kdmMissing(b, halls);
   const later = !kdmColumns() ? "Audio and HFR can be filled in after the new Apps Script is deployed and you sign in again."
     : tcnColumns() ? "" : "3D type, screen type, masking and other studio details can be filled in after Apps Script v12 is deployed and you sign in again.";
   document.getElementById("kdmGaps").innerHTML = !halls.length ? ""
     : (gaps.length ? `<div class="kdm-state kdm-todo"><strong>Some details are missing. They will be blank in the PDF.</strong><ul>${gaps.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>`
-      : later ? "" : `<div class="kdm-state kdm-ready"><strong>Ready to send.</strong> The KDM email and the hall details that studios need are filled in.</div>`)
+      : later ? "" : `<div class="kdm-state kdm-ready"><strong>Ready to send.</strong> The cinema details, serial numbers and hall details are filled in.</div>`)
     + (later ? `<p class="step-note" style="margin-top:8px;">${later}</p>` : "");
   const unit = (sn, make, model, fw) => `<strong class="kdm-sn">${noSerial(sn) ? warn("Serial missing") : "S/N " + esc(sn)}</strong><div class="kdm-sub">${esc(make)} ${esc(model)}${has(fw) ? ", firmware " + esc(fw) : ""}</div>`;
   document.getElementById("kdmPreviewBody").innerHTML = !halls.length ? `<tr><td class="empty" colspan="5">This cinema has no halls yet.</td></tr>` : halls.map(s => {
-    const unset = [noRatio(s.ratio) && "ratio", kdmColumns() && !s.audio && "audio", kdmColumns() && !s.hfr && "HFR"].filter(Boolean);
-    const more = [s.audio && "Audio " + s.audio, s.hfr && "HFR " + s.hfr, s.threeD && "3D " + s.threeD, s.screenType && s.screenType + " screen", s.dbox && "D-BOX " + s.dbox, s.masking && "Masking " + s.masking].filter(Boolean);
+    const unset = [noRatio(s.ratio) && "ratio", !Number(s.seats) && "seats", kdmColumns() && !has(s.audio) && "audio", kdmColumns() && !has(s.hfr) && "HFR"].filter(Boolean);
+    const more = [has(s.audio) && "Audio " + s.audio, has(s.hfr) && "HFR " + s.hfr, has(s.threeD) && "3D " + s.threeD, has(s.screenType) && s.screenType + " screen", has(s.dbox) && "D-BOX " + s.dbox, has(s.masking) && "Masking " + s.masking].filter(Boolean);
     return `
     <tr>
       <td data-label="Hall"><strong>Screen ${esc(s.screenNum)}</strong></td>
       <td data-label="Media server">${unit(s.srvSerial, s.srvMake, s.srvModel, s.srvFw)}</td>
       <td data-label="Projector">${unit(s.prjSerial, s.prjMake, s.prjModel, s.prjFw)}</td>
-      <td data-label="Auditorium">${esc(s.seats)} seats${noRatio(s.ratio) ? "" : ", " + esc(s.ratio)}${more.length ? `<div class="kdm-sub">${more.map(esc).join(", ")}</div>` : ""}${unset.length ? `<div class="kdm-miss">Not set: ${unset.join(", ")}</div>` : ""}</td>
+      <td data-label="Auditorium">${[Number(s.seats) ? plural(Number(s.seats), "seat") : "", has(s.ratio)].filter(Boolean).map(esc).join(", ")}${more.length ? `<div class="kdm-sub">${more.map(esc).join(", ")}</div>` : ""}${unset.length ? `<div class="kdm-miss">Not set: ${unset.join(", ")}</div>` : ""}</td>
       <td class="act"><button class="btn-secondary btn-sm" data-p="${esc(s.prjId)}" onclick="openFleetEdit(this.dataset.p, kdmColumns() ? 'flAudio' : 'flSrvSerial')">Edit details</button></td>
     </tr>`;
   }).join("");
@@ -2840,11 +2841,17 @@ const noRatio = notFilled;
 // What a studio needs but the registry does not have yet. Something missing in every hall is listed once.
 function kdmGaps(halls) {
   const empty = notFilled;
-  const checks = [["server serial", s => noSerial(s.srvSerial)], ["projector serial", s => noSerial(s.prjSerial)], ["aspect ratio", s => noRatio(s.ratio)], ["audio", s => empty(s.audio)], ["HFR", s => empty(s.hfr)], ["install date", s => empty(s.installDate)]]
+  const checks = [["server serial", s => noSerial(s.srvSerial)], ["projector serial", s => noSerial(s.prjSerial)], ["server model", s => empty(s.srvModel)], ["projector model", s => empty(s.prjModel)], ["seats", s => !Number(s.seats)], ["aspect ratio", s => noRatio(s.ratio)], ["audio", s => empty(s.audio)], ["HFR", s => empty(s.hfr)], ["install date", s => empty(s.installDate)]]
     .concat(tcnColumns() ? [["3D type", s => empty(s.threeD)], ["screen type", s => empty(s.screenType)], ["D-BOX", s => empty(s.dbox)], ["masking", s => empty(s.masking)]] : []);
   const all = halls.length > 1 ? checks.filter(c => halls.every(c[1])) : [], some = checks.filter(c => !all.includes(c));
   return (all.length ? [`All ${halls.length} halls: ${all.map(c => c[0]).join(", ")}`] : [])
     .concat(halls.map(s => { const g = some.filter(c => c[1](s)).map(c => c[0]); return g.length ? `${s.hallId}: ${g.join(", ")}` : ""; }).filter(Boolean));
+}
+
+// The same list is shown in the section and before the download
+function kdmMissing(b, halls) {
+  const c = [["kdmEmail", "KDM delivery email"], ["contact", "contact name"], ["address", "street address"]].filter(([k]) => notFilled(b[k])).map(x => x[1]);
+  return (c.length ? ["Cinema: " + c.join(", ")] : []).concat(kdmGaps(halls));
 }
 
 // The PDF is made on this device. The two library files are loaded the first time the KDM section is opened.
@@ -2872,8 +2879,7 @@ async function downloadBranchKdmPDF() {
   if (!b) { showError("Choose a branch first."); return; }
   const halls = state.screens.filter(s => s.branch === code);
   if (!halls.length) { showError("This branch has no halls yet."); return; }
-  const gaps = kdmGaps(halls);
-  if (!b.kdmEmail) gaps.unshift("KDM delivery email");
+  const gaps = kdmMissing(b, halls);
   if (gaps.length && !confirm(`These details are missing. They will be left blank in the file:\n\n- ${gaps.join("\n- ")}\n\nOK: download anyway. Cancel: go back and fill them in.`)) return;
   try { await loadPdf(); } catch (e) { showError("The PDF maker could not be loaded. Check the internet connection and try again."); return; }
 
