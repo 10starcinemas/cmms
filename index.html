@@ -456,7 +456,7 @@
       #ticketBody td:nth-child(3)::before, #logsBody td:nth-child(7)::before { content: none; }
       #ticketBody td:nth-child(3) .cv, #logsBody td:nth-child(7) .cv { text-align: left; }
       :is(#watchlistBody, #registryBody, #ticketBody, #kdmPreviewBody) td.act { order: 5; padding-top: 10px; margin-top: 6px; }
-      #kdmPreviewBody td[data-label="Hall"] .cv { text-align: left; } #kdmPreviewBody td.act button { width: 100%; min-height: 40px; }
+      #kdmPreviewBody td[data-label="Hall"] .cv { text-align: left; } #kdmPreviewBody td.act button { width: 100%; min-height: 40px; } .kdm-head button { min-height: 40px; }
       .kdm-pick > * { flex: 1 1 100%; } .kdm-pick select { width: 100%; }
       .ph-line { display: block; font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 2px; }
       #watchlistBody :is(td[data-label="Projector"], td[data-label="Light"], td[data-label="Hours"]) { display: none; }
@@ -2932,7 +2932,7 @@ async function downloadBranchKdmPDF() {
     { 3: { fontStyle: "bold" }, 8: { fontStyle: "bold" } });
   table(doc.lastAutoTable.finalY + 5,
     [[first, group("Auditorium", 11)], ["3D type", "Screen type", "3D brightness", "Audio", "Seats", "D-BOX", "Ratio", "Masking", "Integrator / owner", "Installed", "HFR"]],
-    halls.map(s => [s.screenNum, s.threeD, s.screenType, s.bright3D, s.audio, s.seats, s.dbox, noRatio(s.ratio) ? "" : s.ratio, s.masking, s.owner || "Cine Technica", day(s.installDate), s.hfr].map(plain)), {});
+    halls.map(s => [s.screenNum, s.threeD, s.screenType, s.bright3D, s.audio, Number(s.seats) ? s.seats : "", s.dbox, noRatio(s.ratio) ? "" : s.ratio, s.masking, s.owner || "Cine Technica", day(s.installDate), s.hfr].map(plain)), {});
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i).setFont("helvetica", "normal").setFontSize(8).setTextColor(...grey);
