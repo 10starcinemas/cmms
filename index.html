@@ -163,6 +163,18 @@
     .facts { display: flex; flex-wrap: wrap; gap: 8px 32px; align-self: end; padding-bottom: 2px; }
     .facts dt { font-size: 13px; color: var(--muted); } .facts dd { font-size: 14px; font-weight: 600; }
     #fHoursLast { float: right; }
+    /* KDM sheet */
+    .kdm-pick { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .kdm-pick .form-group { flex: 0 1 420px; } .kdm-pick select, .kdm-pick > button { min-height: 42px; }
+    .kdm-state { margin-top: 14px; padding: 11px 14px; border-radius: 10px; border: 1px solid; font-size: 14px; }
+    .kdm-state ul { margin: 4px 0 0 18px; }
+    .kdm-todo { border-color: rgba(245,158,66,0.45); background: rgba(245,158,66,0.10); } .kdm-todo strong, .kdm-miss { color: var(--warn-t); }
+    .kdm-ready { border-color: rgba(52,211,153,0.45); background: rgba(52,211,153,0.10); } .kdm-ready strong { color: var(--ok-t); }
+    .kdm-head button { font-family: var(--font-body); }
+    .kdm-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    #view-kdm .step { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
+    #view-kdm .facts dd { overflow-wrap: anywhere; }
+    .kdm-sn { font-size: 15px; letter-spacing: .2px; overflow-wrap: anywhere; } .kdm-sub, .kdm-miss { font-size: 13px; } .kdm-sub { color: var(--muted); }
     .check-item:has(input:checked) { border-color: var(--green); background: rgba(52,211,153,0.10); }
     .more-fields { margin-top: 22px; border: 1px solid var(--border); border-radius: 10px; }
     .more-fields summary { cursor: pointer; padding: 11px 14px; min-height: 44px; font-weight: 600; font-size: 14px; }
@@ -347,7 +359,6 @@
 
       /* Filters fill the row instead of growing with the longest cinema name */
       .filters > select, .filters > input { flex: 1 1 140px; }
-      .filters > #kdmBranchSelect { flex-basis: 100%; }
       .filters > button { flex: 1 1 auto; }
 
       /* Bottom navigation on phones */
@@ -435,16 +446,18 @@
       .cards td[data-label="Seats"] { font-size: 13px; }
       .cards td .cv input { width: 100% !important; max-width: 160px; }
       /* The hall is the heading, its state stands beside it, and the rest comes after */
-      :is(#watchlistBody, #registryBody, #ticketBody, #logsBody) tr { display: flex; flex-wrap: wrap; padding: 10px 14px; }
-      :is(#watchlistBody, #registryBody, #ticketBody, #logsBody) td { order: 3; padding: 4px 0; }
-      :is(#watchlistBody, #registryBody) td[data-label="Hall"], #ticketBody td:nth-child(2), #logsBody td:nth-child(3) { order: 1; flex: 1 1 0; width: auto; display: block; text-align: left; font-size: 18px; }
+      :is(#watchlistBody, #registryBody, #ticketBody, #logsBody, #kdmPreviewBody) tr { display: flex; flex-wrap: wrap; padding: 10px 14px; }
+      :is(#watchlistBody, #registryBody, #ticketBody, #logsBody, #kdmPreviewBody) td { order: 3; padding: 4px 0; }
+      :is(#watchlistBody, #registryBody, #kdmPreviewBody) td[data-label="Hall"], #ticketBody td:nth-child(2), #logsBody td:nth-child(3) { order: 1; flex: 1 1 0; width: auto; display: block; text-align: left; font-size: 18px; }
       #registryBody td[data-label="Status"], #ticketBody td:nth-child(4), #logsBody td:nth-child(4) { order: 2; width: auto; max-width: 60%; align-self: flex-start; padding-top: 6px; }
-      :is(#watchlistBody, #registryBody) td[data-label="Hall"]::before, #ticketBody td:nth-child(2)::before, #logsBody td:nth-child(3)::before, #registryBody td[data-label="Status"]::before, #ticketBody td:nth-child(4)::before, #logsBody td:nth-child(4)::before { content: none; }
+      :is(#watchlistBody, #registryBody, #kdmPreviewBody) td[data-label="Hall"]::before, #ticketBody td:nth-child(2)::before, #logsBody td:nth-child(3)::before, #registryBody td[data-label="Status"]::before, #ticketBody td:nth-child(4)::before, #logsBody td:nth-child(4)::before { content: none; }
       #ticketBody td:nth-child(2) .cv, #logsBody td:nth-child(3) .cv { text-align: left; }
       #ticketBody td:nth-child(3), #logsBody td:nth-child(7) { display: block; text-align: left; max-width: none !important; }
       #ticketBody td:nth-child(3)::before, #logsBody td:nth-child(7)::before { content: none; }
       #ticketBody td:nth-child(3) .cv, #logsBody td:nth-child(7) .cv { text-align: left; }
-      :is(#watchlistBody, #registryBody, #ticketBody) td.act { order: 5; padding-top: 10px; margin-top: 6px; }
+      :is(#watchlistBody, #registryBody, #ticketBody, #kdmPreviewBody) td.act { order: 5; padding-top: 10px; margin-top: 6px; }
+      #kdmPreviewBody td[data-label="Hall"] .cv { text-align: left; } #kdmPreviewBody td.act button { width: 100%; }
+      .kdm-pick > * { flex: 1 1 100%; } .kdm-pick select { width: 100%; }
       .ph-line { display: block; font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 2px; }
       #watchlistBody :is(td[data-label="Projector"], td[data-label="Light"], td[data-label="Hours"]) { display: none; }
       #watchlistBody td[data-label="Issue"]::before { content: none; }
@@ -532,7 +545,7 @@
   <button class="tab-btn" role="tab" aria-selected="false" data-tab="registry" onclick="switchTab('registry')"><svg class="ic" aria-hidden="true"><use href="#i-registry"/></svg><span class="tl">Registry</span></button>
   <button class="tab-btn" role="tab" aria-selected="false" data-tab="maintenance" onclick="switchTab('maintenance')"><svg class="ic" aria-hidden="true"><use href="#i-maintenance"/></svg><span class="tl">Log service</span></button>
   <button class="tab-btn" role="tab" aria-selected="false" data-tab="logs" onclick="switchTab('logs')"><svg class="ic" aria-hidden="true"><use href="#i-logs"/></svg><span class="tl">History</span></button>
-  <button class="tab-btn" role="tab" aria-selected="false" data-admin data-tab="kdm" onclick="switchTab('kdm')"><svg class="ic" aria-hidden="true"><use href="#i-kdm"/></svg><span class="tl">KDM export</span></button>
+  <button class="tab-btn" role="tab" aria-selected="false" data-admin data-tab="kdm" onclick="switchTab('kdm')"><svg class="ic" aria-hidden="true"><use href="#i-kdm"/></svg><span class="tl">KDM sheet</span></button>
   <button class="tab-btn" role="tab" aria-selected="false" data-admin data-tab="movement" onclick="switchTab('movement')"><svg class="ic" aria-hidden="true"><use href="#i-movement"/></svg><span class="tl">Movement</span></button>
   <button class="tab-btn" role="tab" aria-selected="false" data-tab="tickets" onclick="switchTab('tickets')"><svg class="ic" aria-hidden="true"><use href="#i-tickets"/></svg><span class="tl">Tickets</span></button>
 </nav>
@@ -774,30 +787,26 @@
   <!-- TAB 5: STUDIO KDM EXPORT -->
   <section id="view-kdm" class="view" role="tabpanel">
     <div class="card">
-      <div class="section-title">
-        <span>KDM export</span>
-      </div>
-      <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
-        Export live projector &amp; IMB/IMS serial numbers for any branch as a distributor-ready PDF, or fill in missing details below.
-      </p>
-      <div class="filters">
-        <select id="kdmBranchSelect" aria-label="Branch" onchange="renderKdmPreview()"></select>
+      <div class="section-title"><span>KDM sheet</span></div>
+      <p class="step-note" style="margin-bottom:14px;">The server and projector details that studios need to send a KDM, as a PDF for one cinema.</p>
+      <div class="kdm-pick">
+        <div class="form-group"><label for="kdmBranchSelect">Cinema</label><select id="kdmBranchSelect" onchange="renderKdmPreview()"></select></div>
         <button class="btn-primary" onclick="downloadBranchKdmPDF()">Download KDM sheet (PDF)</button>
-        <button class="btn-secondary" onclick="openBranchEdit()">Edit cinema details</button>
       </div>
-      <div id="kdmBranchMeta" style="font-size:13px; margin-bottom:12px; color:var(--blue);"></div>
-      <div id="kdmGaps" style="font-size:14px;margin-bottom:12px;color:var(--warn-t);"></div>
+      <div id="kdmGaps" role="status"></div>
+
+      <h3 class="step kdm-head"><span>Cinema details</span><button class="btn-secondary btn-sm" onclick="openBranchEdit()">Edit cinema details</button></h3>
+      <dl class="facts" id="kdmBranchMeta"></dl>
+
+      <h3 class="step">Halls <span class="hint" id="kdmHallCount"></span></h3>
       <div class="table-wrap cards">
         <table>
           <thead>
             <tr>
-              <th>Screen</th>
-              <th>Server Make & Model</th>
-              <th>Server Serial (KDM Target)</th>
-              <th>Server FW</th>
-              <th>Projector Make & Model</th>
-              <th>Projector Serial</th>
-              <th>Seats / Ratio / Audio / HFR</th>
+              <th>Hall</th>
+              <th>Media server</th>
+              <th>Projector</th>
+              <th>Auditorium</th>
               <th>Action</th>
             </tr>
           </thead>
@@ -1168,7 +1177,7 @@
 </nav>
 <div class="more-menu" id="moreMenu" role="menu" hidden>
   <button type="button" role="menuitem" data-go="logs" onclick="switchTab('logs')"><svg class="ic" aria-hidden="true"><use href="#i-logs"/></svg>History</button>
-  <button type="button" role="menuitem" data-admin data-go="kdm" onclick="switchTab('kdm')"><svg class="ic" aria-hidden="true"><use href="#i-kdm"/></svg>KDM export</button>
+  <button type="button" role="menuitem" data-admin data-go="kdm" onclick="switchTab('kdm')"><svg class="ic" aria-hidden="true"><use href="#i-kdm"/></svg>KDM sheet</button>
   <button type="button" role="menuitem" data-admin data-go="movement" onclick="switchTab('movement')"><svg class="ic" aria-hidden="true"><use href="#i-movement"/></svg>Movement</button>
 </div>
 
@@ -2226,7 +2235,7 @@ function renderDashboard() {
           missingKdm.length ? `${plural(missingKdm.length, "branch", "branches")} without a KDM email (${missingKdm.map(b => b.code).join(", ")})` : ""
         ].filter(Boolean).join(". ")}.
       </div>
-      ${missingSerials.length ? `<button class="btn-secondary btn-sm" onclick="filterAuditGaps()">Show missing serials</button>` : `<button class="btn-secondary btn-sm" onclick="switchTab('kdm')">Open KDM export</button>`}
+      ${missingSerials.length ? `<button class="btn-secondary btn-sm" onclick="filterAuditGaps()">Show missing serials</button>` : `<button class="btn-secondary btn-sm" onclick="switchTab('kdm')">Open KDM sheet</button>`}
     `;
   } else {
     banner.style.display = "none";
@@ -2789,31 +2798,39 @@ function renderLogs() {
 function renderKdmPreview() {
   const code = document.getElementById("kdmBranchSelect").value;
   const b = state.branches.find(x => x.code === code);
-  if (!b) { document.getElementById("kdmBranchMeta").innerHTML = ""; document.getElementById("kdmPreviewBody").innerHTML = ""; return; }
+  if (!b) { ["kdmBranchMeta", "kdmGaps", "kdmHallCount"].forEach(id => { el(id).innerHTML = ""; }); document.getElementById("kdmPreviewBody").innerHTML = ""; return; }
   const halls = state.screens.filter(s => s.branch === code);
 
-  document.getElementById("kdmBranchMeta").innerHTML = `
-    <strong>${esc(b.name)} (${esc(b.code)})</strong><br>
-    ${esc(b.city)}, ${esc(b.state)} ${esc(b.zip)}<br>
-    ${b.address ? esc(b.address) + "<br>" : ""}Contact: ${esc(b.contact)}${b.phone && b.phone !== "-" ? ", " + esc(b.phone) : ""} (${esc(b.email)})<br>
-    KDM delivery email: <strong style="color:${b.kdmEmail ? "var(--green)" : "var(--amber)"};">${esc(b.kdmEmail) || "missing. Click Edit cinema details"}</strong>
-  `;
+  const warn = t => `<span class="kdm-miss">${t}</span>`, fact = (k, v, need) => `<div><dt>${k}</dt><dd>${v ? esc(v) : need ? warn("Missing") : "Not set"}</dd></div>`;
+  const has = v => notFilled(v) ? "" : String(v).trim(), list = a => a.map(has).filter(Boolean).join(", ");
+  document.getElementById("kdmBranchMeta").innerHTML =
+    fact("KDM delivery email", has(b.kdmEmail), true)
+    + (tcnColumns() ? fact("TCN", has(b.tcn)) : "")
+    + fact("Contact", list([b.contact, b.phone, b.email]))
+    + fact("Address", list([b.address, [b.zip, b.city].map(has).filter(Boolean).join(" "), b.state]));
+  document.getElementById("kdmHallCount").textContent = plural(halls.length, "hall");
 
-  const gaps = kdmGaps(halls), miss = t => `<span class="badge badge-warn">${t}</span>`;
-  document.getElementById("kdmGaps").innerHTML = !kdmColumns() ? "Audio and HFR can be filled in after the new Apps Script is deployed and you sign in again."
-    : (gaps.length ? `<strong>Missing details.</strong> ${gaps.map(esc).join(". ")}. Fill them in with Edit cinema details, or Edit details for one hall.` : "") + (tcnColumns() ? "" : " 3D type, screen type, masking and other studio details can be filled in after Apps Script v12 is deployed and you sign in again.");
-  document.getElementById("kdmPreviewBody").innerHTML = halls.map(s => `
+  const gaps = kdmGaps(halls);
+  if (!has(b.kdmEmail)) gaps.unshift("KDM delivery email");
+  const later = !kdmColumns() ? "Audio and HFR can be filled in after the new Apps Script is deployed and you sign in again."
+    : tcnColumns() ? "" : "3D type, screen type, masking and other studio details can be filled in after Apps Script v12 is deployed and you sign in again.";
+  document.getElementById("kdmGaps").innerHTML = !halls.length ? ""
+    : (gaps.length ? `<div class="kdm-state kdm-todo"><strong>Some details are missing. They will be blank in the PDF.</strong><ul>${gaps.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>`
+      : later ? "" : `<div class="kdm-state kdm-ready"><strong>Ready to send.</strong> The KDM email and the hall details that studios need are filled in.</div>`)
+    + (later ? `<p class="step-note" style="margin-top:8px;">${later}</p>` : "");
+  const unit = (sn, make, model, fw) => `<strong class="kdm-sn">${noSerial(sn) ? warn("Serial missing") : "S/N " + esc(sn)}</strong><div class="kdm-sub">${esc(make)} ${esc(model)}${has(fw) ? ", firmware " + esc(fw) : ""}</div>`;
+  document.getElementById("kdmPreviewBody").innerHTML = !halls.length ? `<tr><td class="empty" colspan="5">This cinema has no halls yet.</td></tr>` : halls.map(s => {
+    const unset = [noRatio(s.ratio) && "ratio", kdmColumns() && !s.audio && "audio", kdmColumns() && !s.hfr && "HFR"].filter(Boolean);
+    const more = [s.audio && "Audio " + s.audio, s.hfr && "HFR " + s.hfr, s.threeD && "3D " + s.threeD, s.screenType && s.screenType + " screen", s.dbox && "D-BOX " + s.dbox, s.masking && "Masking " + s.masking].filter(Boolean);
+    return `
     <tr>
-      <td>Screen ${esc(s.screenNum)}</td>
-      <td>${esc(s.srvMake)} ${esc(s.srvModel)}</td>
-      <td>${noSerial(s.srvSerial) ? miss("Missing") : `<strong>${esc(s.srvSerial)}</strong>`}</td>
-      <td>${esc(s.srvFw)}</td>
-      <td>${esc(s.prjMake)} ${esc(s.prjModel)}</td>
-      <td>${noSerial(s.prjSerial) ? miss("Missing") : esc(s.prjSerial)}</td>
-      <td>${esc(s.seats)} seats, ${noRatio(s.ratio) ? miss("Ratio not set") : esc(s.ratio)}<br>${s.audio ? "Audio " + esc(s.audio) : miss("Audio not set")} ${s.hfr ? "HFR " + esc(s.hfr) : miss("HFR not set")}${s.threeD || s.screenType || s.masking || s.dbox ? `<br><span style="font-size:12px;color:var(--muted);">${[s.threeD && "3D " + s.threeD, s.screenType && s.screenType + " screen", s.dbox && "D-BOX " + s.dbox, s.masking && "Masking " + s.masking].filter(Boolean).map(esc).join(", ")}</span>` : ""}</td>
+      <td data-label="Hall"><strong>Screen ${esc(s.screenNum)}</strong></td>
+      <td data-label="Media server">${unit(s.srvSerial, s.srvMake, s.srvModel, s.srvFw)}</td>
+      <td data-label="Projector">${unit(s.prjSerial, s.prjMake, s.prjModel, s.prjFw)}</td>
+      <td data-label="Auditorium">${esc(s.seats)} seats${noRatio(s.ratio) ? "" : ", " + esc(s.ratio)}${more.length ? `<div class="kdm-sub">${more.map(esc).join(", ")}</div>` : ""}${unset.length ? `<div class="kdm-miss">Not set: ${unset.join(", ")}</div>` : ""}</td>
       <td class="act"><button class="btn-secondary btn-sm" data-p="${esc(s.prjId)}" onclick="openFleetEdit(this.dataset.p, kdmColumns() ? 'flAudio' : 'flSrvSerial')">Edit details</button></td>
-    </tr>
-  `).join("");
+    </tr>`;
+  }).join("");
   labelCells("kdmPreviewBody");
 }
 

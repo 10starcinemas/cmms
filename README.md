@@ -69,7 +69,7 @@ Phone / PC  ->  index.html (GitHub Pages)  ->  Apps Script Web App  ->  Google S
 | Registry | View only | View, add and edit |
 | Log service | Yes, except Parts Swapping. Serial numbers are view only | Yes |
 | History | Yes | Yes |
-| KDM export | No | Yes |
+| KDM sheet | No | Yes |
 | Movement | No | Yes |
 | Tickets | Send and view | Send, view and change status |
 | Cinemas shown | Only the one chosen at login | All |
@@ -91,7 +91,7 @@ Five wrong passwords lock new IT sign-ins for 15 minutes. Signing in needs the i
 | Log service | Form for service records. The checklist starts empty: tick only the work that was done. For a *Lamp Replacement*, enter the hours of the old lamp; the hall is then reset to 0 |
 | Parts Swapping (category in the form, IT only) | Exchange a projector, media server or lamp hours between two halls. The registry updates for both halls automatically |
 | History | All submitted records, with CSV download |
-| KDM export | Download a branch KDM sheet as a PDF with the details studios ask for (TCN form). **Edit cinema details** changes the KDM email, contact, address and TCN, and the details that are the same in every hall (audio, HFR, 3D, screen type, D-BOX, masking, ratio, install date, owner). Missing details are listed before the download and left blank in the file |
+| KDM sheet | Download a branch KDM sheet as a PDF with the details studios ask for (TCN form). **Edit cinema details** changes the KDM email, contact, address and TCN, and the details that are the same in every hall (audio, HFR, 3D, screen type, D-BOX, masking, ratio, install date, owner). Missing details are listed before the download and left blank in the file |
 | Movement | Record and list every projector / media server movement between halls, branches, storage and vendors (see below) |
 
 ## Hall QR tags
@@ -162,7 +162,7 @@ The bottom of the portal shows both versions, for example `Portal v2.12.0 | Scri
 
 | Portal | Date | Changes |
 |--------|------|---------|
-| 2.12.0 | 2027-01-01 | Clearer layout: Needs action comes first on Overview and each number opens its list, the service form follows the order of the work, Tickets is on the phone bar, phone cards start with the hall, and section names are shorter. Labels and contrast fixed. No script change |
+| 2.12.0 | 2027-01-01 | Clearer layout: Needs action comes first on Overview and each number opens its list, the service form follows the order of the work, the KDM sheet section says first whether a cinema is ready to send, Tickets is on the phone bar, phone cards start with the hall, and section names are shorter. Labels and contrast fixed. No script change |
 | 2.11.2 | 2027-01-01 | Messages in the portal say 10Star CMMS, system or data file, and no longer name the Google Sheet. No script change |
 | 2.11.1 | 2026-12-31 | **Scan QR tag** stands beside the hall list in both forms, so the boxes in the row stay level; the projector list starts with the hall code. No script change |
 | 2.11.0 | 2026-12-29 | The status at the top shows when the data was last read from the Google Sheet, also without internet. No script change |
@@ -253,7 +253,7 @@ To add the icon, tap the cinema or role name in the header, then **Add to home s
 
 The registry and the watchlist show one card per screen, with the hall name, status and buttons. The browser remembers the last branch chosen in the registry, so that branch's projectors are listed first in the maintenance form. It also remembers the name typed in Performed By and Updated by.
 
-On a phone the sections are in a bar at the bottom of the screen: Overview, Registry, Log service, Tickets and History. For an IT Administrator the last button is **More**, which opens History, KDM export and Movement. The red number on Overview is how many screens are down. The red number on Tickets is how many problem tickets are not solved.
+On a phone the sections are in a bar at the bottom of the screen: Overview, Registry, Log service, Tickets and History. For an IT Administrator the last button is **More**, which opens History, KDM sheet and Movement. The red number on Overview is how many screens are down. The red number on Tickets is how many problem tickets are not solved.
 
 ## Problem tickets
 
