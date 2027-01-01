@@ -16,7 +16,7 @@
  */
 // Shown at the bottom of the portal. Set it to the number Google gives the new deployment
 // (Deploy > Manage deployments shows the last one; the next is one higher).
-const SCRIPT_VERSION = '15';
+const SCRIPT_VERSION = '16';
 
 const ADMIN_PASSWORD = ''; // password for the IT Administrator role, at least 8 characters
 const ALERT_EMAIL = ''; // your Outlook address, e.g. 'name@company.com'. Separate two or more with a comma.

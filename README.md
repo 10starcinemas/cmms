@@ -153,10 +153,11 @@ Use it to track where each projector and media server has been. Pick a movement 
 
 ## Version numbers
 
-The bottom of the portal shows both versions, for example `Portal v2.12.0 | Script v15`.
+The bottom of the portal shows both versions, for example `Portal v2.12.0 | Script v16`.
 
 - **Portal** (`PORTAL_VERSION` in `index.html`) has three numbers. Raise the first for a big change (3.0.0), the second for a new feature (2.6.0) and the third for a small fix (2.5.1).
 - **Script** (`SCRIPT_VERSION` in the `.gs` file) is the version number Google shows in **Deploy > Manage deployments**. Set it before deploying. Versions up to 10 do not report a number, so the portal shows `Script v10 or earlier`.
+- Script v16 is the same code as v15. It was deployed again on 2027-01-01 when the sheet moved to a new owner account, which also gave a new system link.
 
 ### Version history
 
