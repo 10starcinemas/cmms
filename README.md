@@ -65,12 +65,12 @@ Phone / PC  ->  index.html (GitHub Pages)  ->  Apps Script Web App  ->  Google S
 
 | | Cinema Manager | IT Administrator |
 |---|---|---|
-| Fleet Overview | Yes, including Mark Active and lamp hours | Yes |
+| Overview | Yes, including Mark Active and lamp hours | Yes |
 | Registry | View only | View, add and edit |
-| Log Booth Maintenance | Yes, except Parts Swapping. Serial numbers are view only | Yes |
-| Service History | Yes | Yes |
-| Studio KDM Export | No | Yes |
-| Asset Movement | No | Yes |
+| Log service | Yes, except Parts Swapping. Serial numbers are view only | Yes |
+| History | Yes | Yes |
+| KDM export | No | Yes |
+| Movement | No | Yes |
 | Tickets | Send and view | Send, view and change status |
 | Cinemas shown | Only the one chosen at login | All |
 | Password | Not needed | Needed |
@@ -86,13 +86,13 @@ Five wrong passwords lock new IT sign-ins for 15 minutes. Signing in needs the i
 
 | Tab | What it does |
 |-----|--------------|
-| Fleet Overview | Branch cards, lamp alerts (85%+ of rated life), open tickets, late or missing PM, missing serial numbers |
-| Projector & IMB Registry | Searchable list of every screen, with Log PM and **Edit details** buttons, plus **+ Add screen** (see below) |
-| Log Booth Maintenance | Form for service records. The checklist starts empty: tick only the work that was done. For a *Lamp Replacement*, enter the hours of the old lamp; the hall is then reset to 0 |
+| Overview | Branch cards, lamp alerts (85%+ of rated life), open tickets, late or missing PM, missing serial numbers |
+| Registry | Searchable list of every screen, with Log PM and **Edit details** buttons, plus **+ Add screen** (see below) |
+| Log service | Form for service records. The checklist starts empty: tick only the work that was done. For a *Lamp Replacement*, enter the hours of the old lamp; the hall is then reset to 0 |
 | Parts Swapping (category in the form, IT only) | Exchange a projector, media server or lamp hours between two halls. The registry updates for both halls automatically |
-| Service History | All submitted records, with CSV download |
-| Studio KDM Export | Download a branch KDM sheet as a PDF with the details studios ask for (TCN form). **Edit cinema details** changes the KDM email, contact, address and TCN, and the details that are the same in every hall (audio, HFR, 3D, screen type, D-BOX, masking, ratio, install date, owner). Missing details are listed before the download and left blank in the file |
-| Asset Movement | Record and list every projector / media server movement between halls, branches, storage and vendors (see below) |
+| History | All submitted records, with CSV download |
+| KDM export | Download a branch KDM sheet as a PDF with the details studios ask for (TCN form). **Edit cinema details** changes the KDM email, contact, address and TCN, and the details that are the same in every hall (audio, HFR, 3D, screen type, D-BOX, masking, ratio, install date, owner). Missing details are listed before the download and left blank in the file |
+| Movement | Record and list every projector / media server movement between halls, branches, storage and vendors (see below) |
 
 ## Hall QR tags
 
@@ -113,7 +113,7 @@ You do not need to open the Google Sheet to change the `Screens` tab.
 - **+ Add screen**: pick the branch and screen number (the next free number is suggested). The hall, projector and server IDs are created automatically, for example `BKT-H06`, `PRJ-BKT-H06`, `SRV-BKT-H06`.
 - Branch, screen number and IDs can not be changed after a screen is created, because service history and movements are linked to them.
 - Screens can not be deleted from the portal. To retire a hall, set its status to *Down / Awaiting Parts* and add a note, or delete the row in the sheet by hand if you are sure.
-- To exchange units between halls use **Asset Movement**, and for a lamp change or service use **Log Booth Maintenance**, so the history is kept.
+- To exchange units between halls use **Asset Movement**, and for a lamp change or service use **Log service**, so the history is kept.
 
 ## Asset Movement
 
@@ -140,7 +140,7 @@ Use it to track where each projector and media server has been. Pick a movement 
 - **Audio and HFR for the KDM sheet** and the other studio details are kept in extra columns, which the script adds to the end of the tabs the first time IT signs in. `Screens`: `audio`, `hfr`, `srvSw`, `prjSw` (software versions), `threeD`, `bright3D`, `screenType`, `dbox`, `masking`, `owner`. `Branches`: `tcn`, `address`, `country`, `kdmNotes`. Fill them in with **Edit details** and **Edit cinema details**, or type them in the sheet. In **Edit details**, one tick copies the KDM details to every hall of that cinema. Software versions move with the unit in an exchange and are cleared when a different unit is installed.
 - **Changes are saved once.** If the connection drops and the portal sends a change again, the script recognises it and does not repeat it. It uses the `Processed` tab, which it creates by itself. Do not edit that tab.
 - **Changes that can not be saved** are listed at the top of the page with the reason, and **Try again** and **Remove** buttons. They do not hold up other changes.
-- **Hall status:** saving lamp hours never changes the status. In Log Booth Maintenance the status box starts at the hall's current status and is saved only if you change it. After repairing a down hall, choose *Active*.
+- **Hall status:** saving lamp hours never changes the status. In Log service the status box starts at the hall's current status and is saved only if you change it. After repairing a down hall, choose *Active*.
 - **Parts Swapping** (maintenance form) moves the equipment details between the two halls in the `Screens` tab, adds a log row for each hall, and adds two rows to the `Movements` tab (projector and server swaps). Each hall keeps its own seats, branch and notes.
 - **Runtime hours and lamp ratings** came from the original portal file, not from the May 2026 server details Excel.
 - **Backups:** make a copy of the Google Sheet now and then. Use **File > Version history** to undo mistakes.
@@ -230,7 +230,7 @@ npm test
 
 ## Monthly lamp hours reminder
 
-During the first 7 days of every month, Fleet Overview shows a reminder with the number of screens that still need this month's lamp hours.
+During the first 7 days of every month, Overview shows a reminder with the number of screens that still need this month's lamp hours.
 
 1. Click **Update lamp hours**.
 2. Type your name, then enter the current runtime hours from each projector. Leave a box empty to skip that screen.
@@ -252,7 +252,7 @@ To add the icon, tap the cinema or role name in the header, then **Add to home s
 
 The registry and the watchlist show one card per screen, with the hall name, status and buttons. The browser remembers the last branch chosen in the registry, so that branch's projectors are listed first in the maintenance form. It also remembers the name typed in Performed By and Updated by.
 
-On a phone the sections are in a bar at the bottom of the screen: Overview, Registry, Log service, History and More. **More** opens Studio KDM export, Asset movement and Problem tickets. The red number on Overview is how many screens are down. The red number on More is how many problem tickets are not solved.
+On a phone the sections are in a bar at the bottom of the screen: Overview, Registry, Log service, Tickets and History. For an IT Administrator the last button is **More**, which opens History, KDM export and Movement. The red number on Overview is how many screens are down. The red number on More is how many problem tickets are not solved.
 
 ## Problem tickets
 
@@ -283,6 +283,6 @@ A light passes along the gold line while the portal signs in or syncs, and stops
 
 ## Cinema photos
 
-The branch cards on Fleet Overview use the photos in the `images` folder, named by branch code (for example `images/BKT.webp`, 1200 x 800 pixels). To add one, put the file in `images` and add its code to `BRANCH_PHOTOS` in `index.html`. After replacing a photo, raise `PHOTO_VERSION`. A branch without a photo keeps the plain card.
+The branch cards on Overview use the photos in the `images` folder, named by branch code (for example `images/BKT.webp`, 1200 x 800 pixels). To add one, put the file in `images` and add its code to `BRANCH_PHOTOS` in `index.html`. After replacing a photo, raise `PHOTO_VERSION`. A branch without a photo keeps the plain card.
 
 The photos are public, so do not use pictures that show faces, number plates or anything private. All photos share one crop (3:2) and one color look. People, vehicles and loose items were removed from the current photos by AI editing, and the dark right edge of `1ACC.webp` was extended to fit the crop, so small areas are not a true record of the buildings.

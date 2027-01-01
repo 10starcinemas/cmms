@@ -146,13 +146,34 @@
     .kpi-label { font-size: 14px; font-weight: 500; color: var(--muted); }
     .kpi-val { font-family: var(--font-display); font-size: 42px; font-weight: 600; line-height: 1.05; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
     .kpi-sub { font-size: 13px; color: var(--muted); }
+    .kpi { display: flex; flex-direction: column; align-items: flex-start; text-align: left; font-weight: 400; color: var(--text); }
+    .kpi:hover { border-color: var(--accent); }
+    .kpi .kpi-val small { font-size: 16px; font-weight: 600; color: var(--muted); }
+    .kpi-bad { border-color: rgba(242,109,109,0.6); background: linear-gradient(rgba(242,109,109,0.08), rgba(242,109,109,0.08)) var(--surface); } .kpi-bad .kpi-sub { color: var(--bad-t); font-weight: 600; }
+    .kpi-warn .kpi-sub { color: var(--warn-t); font-weight: 600; } .kpi-ok .kpi-sub { color: var(--ok-t); }
+    .ph-line, .more-cell { display: none; }
+    .qr-id { font-size: 12px; color: var(--muted); }
+    #registryBody td.act button { white-space: nowrap; }
+    /* Service form: steps in the order the work is done */
+    .step { font-family: var(--font-display); font-size: 19px; font-weight: 600; margin: 26px 0 10px; padding-top: 18px; border-top: 1px solid var(--border); }
+    .step:first-of-type { margin-top: 0; padding-top: 0; border-top: none; }
+    .step .hint, .more-fields .hint { font-family: var(--font-body); font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+    .step-note { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .facts { display: flex; flex-wrap: wrap; gap: 8px 32px; align-self: end; padding-bottom: 2px; }
+    .facts dt { font-size: 13px; color: var(--muted); } .facts dd { font-size: 14px; font-weight: 600; }
+    #fHoursLast { float: right; }
+    .check-item:has(input:checked) { border-color: var(--green); background: rgba(52,211,153,0.10); }
+    .more-fields { margin-top: 22px; border: 1px solid var(--border); border-radius: 10px; }
+    .more-fields summary { cursor: pointer; padding: 11px 14px; min-height: 44px; font-weight: 600; font-size: 14px; }
+    .more-fields .form-grid { padding: 4px 14px 16px; }
+    .save-bar { display: flex; gap: 12px; margin-top: 20px; }
     .section-title {
       font-family: var(--font-display); font-size: 23px; font-weight: 600; letter-spacing: 0.2px; margin-bottom: 12px;
       display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap;
     }
     .section-title .hint { font-family: var(--font-body); font-size: 13px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
 
-    .branch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-top: 14px; }
+    .branch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 14px; margin-top: 14px; }
     .branch-card {
       background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
       display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: border-color .15s ease;
@@ -221,14 +242,14 @@
 
     /* Banners */
     .down-banner {
-      background: rgba(242,109,109,0.13); border: 1px solid rgba(242,109,109,0.55); color: var(--bad-t);
+      background: linear-gradient(rgba(242,109,109,0.13), rgba(242,109,109,0.13)) var(--surface); border: 1px solid rgba(242,109,109,0.55); color: var(--bad-t);
       border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; font-size: 14px;
       display: none; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
       animation: downPulse 2.6s ease-in-out infinite;
     }
     @keyframes downPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(242,109,109,0); } 50% { box-shadow: 0 0 0 4px rgba(242,109,109,0.18); } }
     .alert-banner {
-      background: rgba(245,158,66,0.11); border: 1px solid rgba(245,158,66,0.4);
+      background: linear-gradient(rgba(245,158,66,0.11), rgba(245,158,66,0.11)) var(--surface); border: 1px solid rgba(245,158,66,0.4);
       border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px;
       display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
     }
@@ -269,6 +290,7 @@
     /* Login and roles */
     [hidden] { display: none !important; }
     body.role-manager [data-admin] { display: none !important; }
+    body:not(.role-manager) .bn-mgr { display: none !important; } /* IT finds History under More */
     #loginView { display: none; }
     body.signed-out > *:not(#loginView):not(.toast):not(.site-footer):not(script) { display: none !important; }
     /* The logo sits on a white "cinema screen"; a gold line separates it from the form */
@@ -365,6 +387,21 @@
       .header-actions button { padding: 4px 10px; min-height: 36px; font-size: 13px; }
       header { padding: 10px 12px; gap: 8px; }
 
+      /* Logo, name and account on one row; status and the two buttons below */
+      .brand { flex: 1 1 0; } .brand h1 { font-size: 18px; } .brand-logo img { height: 32px; }
+      .header-actions { display: contents; }
+      .acct { order: 1; margin-left: 0; } header .pill { order: 3; margin-right: auto; } #syncBtn { order: 4; } header .btn-report { order: 5; }
+      header::before { content: ""; order: 2; flex-basis: 100%; height: 0; margin-top: -8px; }
+      header button { padding: 4px 10px; min-height: 40px; font-size: 13px; }
+      header .pill { font-size: 12px; padding: 3px 9px; }
+      .kpi .kpi-val { font-size: 28px; margin: 2px 0; }
+      .kpi { padding: 10px 12px; }
+      .card { padding: 14px; }
+      .save-bar { position: sticky; bottom: calc(67px + env(safe-area-inset-bottom)); z-index: 5; margin: 18px -14px -14px; padding: 10px 14px; background: var(--surface); border-top: 1px solid var(--border); border-radius: 0 0 12px 12px; }
+      .save-bar .btn-primary { flex: 1; }
+      .step { margin-top: 20px; padding-top: 14px; }
+      .checklist-box { gap: 6px; } .check-item { min-height: 44px; }
+
       /* Registry and watchlist rows become cards */
       .table-wrap.cards { border: none; background: transparent; overflow: visible; }
       .cards table, .cards tbody, .cards tr, .cards td { display: block; width: 100%; }
@@ -378,7 +415,7 @@
       .cards td.act { display: block; padding-top: 10px; border-top: 1px solid var(--border); margin-top: 4px; }
       .cards td.act::before { content: none; }
       .cards td.act > div { display: grid !important; grid-template-columns: 1fr 1fr; }
-      .cards td.act button { width: 100%; }
+      .cards td.act button { width: 100%; } .cards td.act button:only-child { grid-column: 1 / -1; }
       .cards tr.row-down { border-color: rgba(242,109,109,0.6); }
       .cards tr.row-attn { border-color: rgba(245,158,66,0.5); }
       .cards tr.row-down td, .cards tr.row-down td:first-child, .cards tr.row-attn td:first-child { box-shadow: none; background: transparent; }
@@ -387,11 +424,28 @@
       .cards td > div { min-width: 0; }
       .cards .badge { white-space: normal; text-align: right; }
       .cards td[data-label="Issue"] > div { align-items: flex-end !important; }
-      .cards td[data-label="Asset ID"] { display: none; }
       .cards td[data-label="Hall"] { font-size: 18px; padding-bottom: 2px; }
       .cards td[data-label="Seats"] { font-size: 13px; }
       .cards td .cv input { width: 100% !important; max-width: 160px; }
+      /* The hall is the heading, its state stands beside it, and the rest comes after */
+      :is(#watchlistBody, #registryBody, #ticketBody, #logsBody) tr { display: flex; flex-wrap: wrap; padding: 10px 14px; }
+      :is(#watchlistBody, #registryBody, #ticketBody, #logsBody) td { order: 3; padding: 4px 0; }
+      :is(#watchlistBody, #registryBody) td[data-label="Hall"], #ticketBody td:nth-child(2), #logsBody td:nth-child(3) { order: 1; flex: 1 1 0; width: auto; display: block; text-align: left; font-size: 18px; }
+      #registryBody td[data-label="Status"], #ticketBody td:nth-child(4), #logsBody td:nth-child(4) { order: 2; width: auto; max-width: 60%; align-self: flex-start; padding-top: 6px; }
+      :is(#watchlistBody, #registryBody) td[data-label="Hall"]::before, #ticketBody td:nth-child(2)::before, #logsBody td:nth-child(3)::before, #registryBody td[data-label="Status"]::before, #ticketBody td:nth-child(4)::before, #logsBody td:nth-child(4)::before { content: none; }
+      #ticketBody td:nth-child(2) .cv, #logsBody td:nth-child(3) .cv { text-align: left; }
+      #ticketBody td:nth-child(3), #logsBody td:nth-child(7) { display: block; text-align: left; max-width: none !important; }
+      #ticketBody td:nth-child(3)::before, #logsBody td:nth-child(7)::before { content: none; }
+      #ticketBody td:nth-child(3) .cv, #logsBody td:nth-child(7) .cv { text-align: left; }
+      :is(#watchlistBody, #registryBody, #ticketBody) td.act { order: 5; padding-top: 10px; margin-top: 6px; }
+      .ph-line { display: block; font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+      #watchlistBody :is(td[data-label="Projector"], td[data-label="Light"], td[data-label="Hours"]) { display: none; }
+      #watchlistBody td[data-label="Issue"]::before { content: none; }
+      #watchlistBody td[data-label="Issue"] > div { align-items: flex-start !important; } #watchlistBody .badge { text-align: left; }
+      #registryBody tr:not(.open) :is(td[data-label="Media server"], td[data-label="Seats, ratio, audio"]) { display: none; }
+      #registryBody .more-cell { display: block; order: 4; padding: 0; text-align: left; } #registryBody .more-cell::before { content: none; }
     }
+    @media (max-width: 350px) { header .btn-report { flex: 1 1 100%; } }
     @media (pointer: coarse) { button { min-height: 44px; } .btn-sm { min-height: 38px; } input, select, textarea { min-height: 44px; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
@@ -447,7 +501,7 @@
   <div class="header-actions">
     <span class="pill" id="draftStatus" data-mode="warn" role="status">Connecting…</span>
     <button class="btn-secondary btn-sm" id="syncBtn" onclick="syncNow()">Sync now</button>
-    <button class="btn-primary btn-sm" onclick="switchTab('maintenance')">+ Log booth service</button>
+    <button class="btn-primary btn-sm" onclick="switchTab('maintenance')">+ Log service</button>
     <button class="btn-report btn-sm" onclick="openTicket()">Report a problem</button>
     <div class="acct">
       <button class="btn-secondary btn-sm" id="acctBtn" aria-haspopup="true" aria-expanded="false" onclick="toggleAcct()"><span id="acctName">Account</span> <span aria-hidden="true">▾</span></button>
@@ -467,12 +521,12 @@
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol><symbol id="i-registry" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10.5" rx="2.2"/><circle cx="8.5" cy="12.2" r="2.7"/><path d="M15 10.5h3.5M15 14h3.5M6 17.5v2.5M18 17.5v2.5"/></symbol><symbol id="i-maintenance" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></symbol><symbol id="i-logs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol><symbol id="i-kdm" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.8 12.2 20 3M15.8 7.2l3 3M18.5 4.5 21 7"/></symbol><symbol id="i-movement" viewBox="0 0 24 24"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"/><circle cx="6.5" cy="18" r="2" fill="var(--ic-bg, none)"/><circle cx="17.5" cy="18" r="2" fill="var(--ic-bg, none)"/></symbol><symbol id="i-tickets" viewBox="0 0 24 24"><path d="M21 4H3v13h5v4l5-4h8z"/><path d="M12 7.5v3.6M12 13.8v.1"/></symbol></svg>
 <nav role="tablist" aria-label="Sections">
-  <button class="tab-btn active" role="tab" aria-selected="true" data-tab="dashboard" onclick="switchTab('dashboard')"><svg class="ic" aria-hidden="true"><use href="#i-dashboard"/></svg><span class="tl">Fleet Overview</span></button>
-  <button class="tab-btn" role="tab" aria-selected="false" data-tab="registry" onclick="switchTab('registry')"><svg class="ic" aria-hidden="true"><use href="#i-registry"/></svg><span class="tl">Projector & IMB Registry</span></button>
-  <button class="tab-btn" role="tab" aria-selected="false" data-tab="maintenance" onclick="switchTab('maintenance')"><svg class="ic" aria-hidden="true"><use href="#i-maintenance"/></svg><span class="tl">Log Booth Maintenance</span></button>
-  <button class="tab-btn" role="tab" aria-selected="false" data-tab="logs" onclick="switchTab('logs')"><svg class="ic" aria-hidden="true"><use href="#i-logs"/></svg><span class="tl">Service History</span></button>
-  <button class="tab-btn" role="tab" aria-selected="false" data-admin data-tab="kdm" onclick="switchTab('kdm')"><svg class="ic" aria-hidden="true"><use href="#i-kdm"/></svg><span class="tl">Studio KDM Export</span></button>
-  <button class="tab-btn" role="tab" aria-selected="false" data-admin data-tab="movement" onclick="switchTab('movement')"><svg class="ic" aria-hidden="true"><use href="#i-movement"/></svg><span class="tl">Asset Movement</span></button>
+  <button class="tab-btn active" role="tab" aria-selected="true" data-tab="dashboard" onclick="switchTab('dashboard')"><svg class="ic" aria-hidden="true"><use href="#i-dashboard"/></svg><span class="tl">Overview</span></button>
+  <button class="tab-btn" role="tab" aria-selected="false" data-tab="registry" onclick="switchTab('registry')"><svg class="ic" aria-hidden="true"><use href="#i-registry"/></svg><span class="tl">Registry</span></button>
+  <button class="tab-btn" role="tab" aria-selected="false" data-tab="maintenance" onclick="switchTab('maintenance')"><svg class="ic" aria-hidden="true"><use href="#i-maintenance"/></svg><span class="tl">Log service</span></button>
+  <button class="tab-btn" role="tab" aria-selected="false" data-tab="logs" onclick="switchTab('logs')"><svg class="ic" aria-hidden="true"><use href="#i-logs"/></svg><span class="tl">History</span></button>
+  <button class="tab-btn" role="tab" aria-selected="false" data-admin data-tab="kdm" onclick="switchTab('kdm')"><svg class="ic" aria-hidden="true"><use href="#i-kdm"/></svg><span class="tl">KDM export</span></button>
+  <button class="tab-btn" role="tab" aria-selected="false" data-admin data-tab="movement" onclick="switchTab('movement')"><svg class="ic" aria-hidden="true"><use href="#i-movement"/></svg><span class="tl">Movement</span></button>
   <button class="tab-btn" role="tab" aria-selected="false" data-tab="tickets" onclick="switchTab('tickets')"><svg class="ic" aria-hidden="true"><use href="#i-tickets"/></svg><span class="tl">Tickets</span></button>
 </nav>
 
@@ -486,25 +540,16 @@
     <div id="auditBanner" class="alert-banner"></div>
     <div class="kpi-grid" id="kpiGrid"></div>
 
-    <div class="card" style="margin-bottom: 24px;">
+    <div class="card" style="margin-bottom:24px;">
       <div class="section-title">
-        <span>Branches</span>
-        <span class="hint" id="branchSummary">Select a branch to see its halls</span>
-      </div>
-      <div class="branch-grid" id="branchGrid"></div>
-    </div>
-
-    <div class="card">
-      <div class="section-title">
-        <span>Priority watchlist</span>
+        <span>Needs action</span>
         <span class="hint">Down screens, open tickets, old lamps, late or missing PM</span>
       </div>
       <div class="table-wrap cards">
         <table>
           <thead>
             <tr>
-              <th>Asset ID</th>
-              <th>Branch & Hall</th>
+              <th>Hall</th>
               <th>Projector</th>
               <th>Light Source</th>
               <th>Runtime / Rated</th>
@@ -516,22 +561,30 @@
         </table>
       </div>
     </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span id="branchTitle">Branches</span>
+        <span class="hint" id="branchSummary">Select a branch to see its halls</span>
+      </div>
+      <div class="branch-grid" id="branchGrid"></div>
+    </div>
   </section>
 
   <!-- TAB 2: REGISTRY -->
   <section id="view-registry" class="view" role="tabpanel">
     <div class="filters">
-      <input type="text" id="searchInput" placeholder="Search QR ID, Serial, Model, Hall..." oninput="renderRegistry()" style="min-width:250px;" />
-      <select id="branchFilter" data-admin onchange="branchTouched = true; lsSet('10star_cmms_branch', this.value); refreshProjectorOptions(); renderRegistry()">
+      <input type="text" id="searchInput" aria-label="Search screens" placeholder="Search QR ID, Serial, Model, Hall..." oninput="renderRegistry()" style="min-width:250px;" />
+      <select id="branchFilter" aria-label="Branch" data-admin onchange="branchTouched = true; lsSet('10star_cmms_branch', this.value); refreshProjectorOptions(); renderRegistry()">
         <option value="ALL">All 7 Branches (37 Screens)</option>
       </select>
-      <select id="lightFilter" onchange="renderRegistry()">
+      <select id="lightFilter" aria-label="Light source" onchange="renderRegistry()">
         <option value="ALL">All Light Sources</option>
         <option value="Laser">Laser Phosphor (22)</option>
         <option value="Xenon">Xenon Arc Lamp (9)</option>
         <option value="Dual">NEC Dual-Lamp (6)</option>
       </select>
-      <select id="statusFilter" onchange="renderRegistry()">
+      <select id="statusFilter" aria-label="Status" onchange="renderRegistry()">
         <option value="ALL">All Statuses</option>
         <option value="DOWN">Down / Needs Attention</option>
         <option value="ALERT">85%+ Lamp Alert Only</option>
@@ -546,8 +599,7 @@
       <table>
         <thead>
           <tr>
-            <th>QR Asset ID</th>
-            <th>Hall</th>
+            <th>Hall / QR ID</th>
             <th>Projector & Serial</th>
             <th>Light Source & Hours</th>
             <th>Media Server (IMB/IMS)</th>
@@ -566,33 +618,26 @@
   <section id="view-maintenance" class="view" role="tabpanel">
     <div class="card">
       <div class="section-title">
-        <span>Booth service and preventive maintenance</span>
-        <span style="font-size:12px; color:var(--ok-t);" id="autoSaveIndicator">Draft synced locally</span>
+        <span>Log service</span>
+        <span style="font-size:12px; color:var(--ok-t);" id="autoSaveIndicator"></span>
       </div>
       <form id="mntForm" onsubmit="submitMaintenance(event)">
-        <div class="form-grid" style="margin-bottom:16px;">
+        <h3 class="step">Hall</h3>
+        <div class="form-grid">
           <div class="form-group">
-            <label>Scan / Select Projector QR Tag *</label>
+            <label for="fProjector">Hall and projector *</label>
             <div class="scan-row"><select id="fProjector" required onchange="onProjectorSelect(); saveDraft()"></select><button type="button" class="btn-secondary btn-sm cam-btn" onclick="openCam('service')">Scan QR tag</button></div>
           </div>
+          <dl class="facts">
+            <div><dt>Cinema</dt><dd><output id="fHallInfo"></output></dd></div>
+            <div><dt>Media server</dt><dd><output id="fServerInfo"></output></dd></div>
+          </dl>
+        </div>
+
+        <h3 class="step">Work done</h3>
+        <div class="form-grid">
           <div class="form-group">
-            <label>Auto-Linked Branch & Hall</label>
-            <input type="text" id="fHallInfo" readonly style="opacity:0.8;" />
-          </div>
-          <div class="form-group">
-            <label>Auto-Linked KDM Media Server</label>
-            <input type="text" id="fServerInfo" readonly style="opacity:0.8;" />
-          </div>
-          <div class="form-group">
-            <label for="fPrjSerial">Projector Serial Number</label>
-            <input type="text" id="fPrjSerial" placeholder="Enter projector S/N" autocomplete="off" oninput="saveDraft()" />
-          </div>
-          <div class="form-group">
-            <label for="fSrvSerial">Media Server Serial Number</label>
-            <input type="text" id="fSrvSerial" placeholder="Enter server S/N" autocomplete="off" oninput="saveDraft()" />
-          </div>
-          <div class="form-group">
-            <label>Maintenance Category *</label>
+            <label for="fCategory">Type of work *</label>
             <select id="fCategory" required onchange="onCategoryChange()">
               <option value="Preventive (Routine PM)">Preventive (Routine PM)</option>
               <option value="Lamp Replacement">Lamp Replacement (Resets Bulb Hours to 0)</option>
@@ -602,11 +647,31 @@
               <option value="Parts Swapping">Parts Swapping (Exchange between halls)</option>
             </select>
           </div>
+          <div class="form-group">
+            <label for="fHours"><span id="fHoursLabel">Projector hours now *</span> <span id="fHoursLast"></span></label>
+            <input type="number" id="fHours" min="0" required oninput="saveDraft()" />
+          </div>
+          <div class="form-group">
+            <label for="fDate">Service date *</label>
+            <input type="date" id="fDate" required onfocus="this.max=todayStr()" onchange="this.dataset.auto=''; saveDraft()" />
+          </div>
+          <div class="form-group">
+            <label for="fTech">Done by *</label>
+            <input type="text" id="fTech" placeholder="Branch Tech or Cine Technica Engineer" required oninput="saveDraft()" />
+          </div>
+          <div class="form-group">
+            <label for="fStatus">Screen status after the work</label>
+            <select id="fStatus" onchange="saveDraft()">
+              <option value="Active">Active (Screen Ready)</option>
+              <option value="Needs Attention">Needs Attention (Monitoring)</option>
+              <option value="Down / Awaiting Parts">Down / Awaiting Parts</option>
+            </select>
+          </div>
           <div id="swapPanel" style="display:none;grid-column:1/-1;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.07);border-radius:10px;padding:14px;">
             <div style="font-weight:600;margin-bottom:10px;color:var(--warn-t);">Parts Swapping — exchange equipment between two halls</div>
             <div class="form-grid">
               <div class="form-group">
-                <label>What was swapped? *</label>
+                <label for="fSwapGroup">What was swapped? *</label>
                 <select id="fSwapGroup" onchange="onSwapChange()">
                   <option value="projector">Whole projector (halls exchange projectors)</option>
                   <option value="server">Media server / IMB (halls exchange servers)</option>
@@ -615,67 +680,57 @@
                 </select>
               </div>
               <div class="form-group" id="swapTargetGroup">
-                <label>Swapped with hall *</label>
+                <label for="fSwapTarget">Swapped with hall *</label>
                 <select id="fSwapTarget" onchange="onSwapChange()"></select>
               </div>
               <div class="form-group" id="swapPartGroup" style="display:none;">
-                <label>Part swapped *</label>
+                <label for="fSwapPart">Part swapped *</label>
                 <input type="text" id="fSwapPart" placeholder="e.g. Ballast, Lamp house, SSD" oninput="saveDraft()" />
               </div>
             </div>
             <div id="swapPreview" style="font-size:12px;margin-top:10px;color:var(--muted);line-height:1.6;"></div>
           </div>
+        </div>
+
+        <h3 class="step"><span id="checklistTitle">Checklist</span> <span class="hint" id="checkCount"></span></h3>
+        <p class="step-note">Tick only the work that was done.</p>
+        <div class="checklist-box" id="checklistContainer" role="group" aria-labelledby="checklistTitle"></div>
+
+        <h3 class="step"><label for="fNotes">Notes</label></h3>
+        <textarea id="fNotes" rows="3" style="width:100%;" placeholder="Error codes, parts used, what to check next" oninput="saveDraft()"></textarea>
+
+        <details id="mntMore" class="more-fields">
+          <summary>Readings and other details <span class="hint" id="moreCount">Optional</span></summary>
+          <div class="form-grid">
           <div class="form-group">
-            <label>Service Date *</label>
-            <input type="date" id="fDate" required onfocus="this.max=todayStr()" onchange="this.dataset.auto=''; saveDraft()" />
+            <label for="fBrightness">Screen brightness (fL)</label>
+            <input type="number" step="0.1" id="fBrightness" placeholder="Target 14.0" oninput="saveDraft()" />
           </div>
           <div class="form-group">
-            <label for="fHours" id="fHoursLabel">Projector Runtime Hours at Service *</label>
-            <input type="number" id="fHours" min="0" required oninput="saveDraft()" />
-          </div>
-          <div class="form-group">
-            <label for="fBrightness">Screen Brightness</label>
-            <input type="number" step="0.1" id="fBrightness" placeholder="fL, target 14.0" oninput="saveDraft()" />
-          </div>
-          <div class="form-group">
-            <label>Booth / Exhaust Temp (°C)</label>
+            <label for="fTemp">Booth or exhaust temperature (°C)</label>
             <input type="number" step="0.1" id="fTemp" placeholder="e.g. 32.5" oninput="saveDraft()" />
           </div>
           <div class="form-group">
-            <label>Parts Cost (MYR)</label>
+            <label for="fCost">Parts cost (RM)</label>
             <input type="number" step="0.01" id="fCost" value="0" oninput="saveDraft()" />
           </div>
           <div class="form-group">
-            <label>Performed By *</label>
-            <input type="text" id="fTech" placeholder="Branch Tech or Cine Technica Engineer" required oninput="saveDraft()" />
-          </div>
-          <div class="form-group">
-            <label>Post-Service Operational Status</label>
-            <select id="fStatus" onchange="saveDraft()">
-              <option value="Active">Active (Screen Ready)</option>
-              <option value="Needs Attention">Needs Attention (Monitoring)</option>
-              <option value="Down / Awaiting Parts">Down / Awaiting Parts</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>New Firmware Version (Optional)</label>
+            <label for="fFirmware">New firmware version</label>
             <input type="text" id="fFirmware" placeholder="Leave blank if unchanged" oninput="saveDraft()" />
           </div>
-        </div>
+          <div class="form-group">
+            <label for="fPrjSerial">Projector serial number</label>
+            <input type="text" id="fPrjSerial" placeholder="Enter projector S/N" autocomplete="off" oninput="saveDraft()" />
+          </div>
+          <div class="form-group">
+            <label for="fSrvSerial">Media server serial number</label>
+            <input type="text" id="fSrvSerial" placeholder="Enter server S/N" autocomplete="off" oninput="saveDraft()" />
+          </div>
+          </div>
+        </details>
 
-        <div class="form-group" style="margin-bottom:16px;">
-          <label id="checklistTitle">Standard Booth Checklist</label>
-          <div style="font-size:13px;color:var(--muted);margin-bottom:8px;">Tick only the work that was done.</div>
-          <div class="checklist-box" id="checklistContainer"></div>
-        </div>
-
-        <div class="form-group" style="margin-bottom:18px;">
-          <label>Technician Remarks / Diagnostic Notes</label>
-          <textarea id="fNotes" rows="3" placeholder="Record bulb serial numbers, error codes, filter condition..." oninput="saveDraft()"></textarea>
-        </div>
-
-        <div style="display:flex; gap:12px;">
-          <button type="submit" class="btn-primary" onclick="document.getElementById('fDate').max=todayStr()">Save maintenance record</button>
+        <div class="save-bar">
+          <button type="submit" class="btn-primary" onclick="document.getElementById('fDate').max=todayStr()">Save service record</button>
           <button type="button" class="btn-secondary" onclick="clearDraft()">Clear draft</button>
         </div>
       </form>
@@ -686,7 +741,7 @@
   <section id="view-logs" class="view" role="tabpanel">
     <div class="card">
       <div class="section-title">
-        <span>Maintenance history</span>
+        <span>Service history</span>
         <button class="btn-secondary btn-sm" onclick="exportLogsCSV()">Download CSV</button>
       </div>
       <div class="table-wrap cards">
@@ -713,13 +768,13 @@
   <section id="view-kdm" class="view" role="tabpanel">
     <div class="card">
       <div class="section-title">
-        <span>1-Click Studio TCN / KDM Technical Sheet Generator</span>
+        <span>KDM export</span>
       </div>
       <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
         Export live projector &amp; IMB/IMS serial numbers for any branch as a distributor-ready PDF, or fill in missing details below.
       </p>
       <div class="filters">
-        <select id="kdmBranchSelect" onchange="renderKdmPreview()"></select>
+        <select id="kdmBranchSelect" aria-label="Branch" onchange="renderKdmPreview()"></select>
         <button class="btn-primary" onclick="downloadBranchKdmPDF()">Download KDM sheet (PDF)</button>
         <button class="btn-secondary" onclick="openBranchEdit()">Edit cinema details</button>
       </div>
@@ -770,12 +825,12 @@
     <div class="card" style="margin-bottom:24px;">
       <div class="section-title"><span>Record asset movement</span></div>
       <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
-        Track projectors and media servers moving between halls, branches, storage and vendors. Exchanging or installing a unit in a hall also updates the Projector &amp; IMB Registry.
+        Track projectors and media servers moving between halls, branches, storage and vendors. Exchanging or installing a unit in a hall also updates the Registry.
       </p>
       <form id="mvForm" onsubmit="submitMovement(event)">
         <div class="form-grid" style="margin-bottom:16px;">
           <div class="form-group">
-            <label>Movement type *</label>
+            <label for="mvType">Movement type *</label>
             <select id="mvType" onchange="onMoveTypeChange()">
               <option value="exchange">Exchange between two halls</option>
               <option value="install">Install / replace unit in a hall</option>
@@ -783,7 +838,7 @@
             </select>
           </div>
           <div class="form-group">
-            <label>Asset *</label>
+            <label for="mvAsset">Asset *</label>
             <select id="mvAsset" onchange="onMoveChange(true)">
               <option value="projector">Projector</option>
               <option value="server">Media server / IMB</option>
@@ -791,15 +846,15 @@
             </select>
           </div>
           <div class="form-group">
-            <label>Movement date *</label>
+            <label for="mvDate">Movement date *</label>
             <input type="date" id="mvDate" required onchange="this.dataset.auto=''" />
           </div>
           <div class="form-group">
-            <label>Done by (PIC) *</label>
+            <label for="mvTech">Done by (PIC) *</label>
             <input type="text" id="mvTech" required placeholder="Technician / engineer" />
           </div>
           <div class="form-group">
-            <label>Reason</label>
+            <label for="mvReason">Reason</label>
             <select id="mvReason">
               <option>Breakdown / repair</option>
               <option>Upgrade</option>
@@ -813,26 +868,26 @@
         </div>
 
         <div id="mvExchange" class="form-grid" style="margin-bottom:16px;">
-          <div class="form-group"><label>Hall A *</label><select id="mvHallA" onchange="onMoveChange()"></select></div>
-          <div class="form-group"><label>Hall B (swap with) *</label><select id="mvHallB" onchange="onMoveChange()"></select></div>
+          <div class="form-group"><label for="mvHallA">Hall A *</label><select id="mvHallA" onchange="onMoveChange()"></select></div>
+          <div class="form-group"><label for="mvHallB">Hall B (swap with) *</label><select id="mvHallB" onchange="onMoveChange()"></select></div>
         </div>
 
         <div id="mvInstall" style="display:none;margin-bottom:16px;">
           <div class="form-grid" style="margin-bottom:12px;">
-            <div class="form-group"><label>Install in hall *</label><select id="mvHall" onchange="prefillInstall()"></select></div>
+            <div class="form-group"><label for="mvHall">Install in hall *</label><select id="mvHall" onchange="prefillInstall()"></select></div>
             <div class="form-group" id="mvInFromWrap"></div>
             <div class="form-group" id="mvOldToWrap"></div>
           </div>
           <div class="fleet-sec" style="margin-top:4px;">New unit details</div>
           <div class="form-grid">
-            <div class="form-group"><label>Make</label><input type="text" id="mvNewMake" oninput="onMoveChange()" /></div>
-            <div class="form-group"><label>Model</label><input type="text" id="mvNewModel" oninput="onMoveChange()" /></div>
-            <div class="form-group"><label>Serial number *</label><input type="text" id="mvNewSerial" autocomplete="off" oninput="onMoveChange()" /></div>
-            <div class="form-group"><label>Firmware</label><input type="text" id="mvNewFw" oninput="onMoveChange()" /></div>
-            <div class="form-group mv-prj"><label>Light source</label>
+            <div class="form-group"><label for="mvNewMake">Make</label><input type="text" id="mvNewMake" oninput="onMoveChange()" /></div>
+            <div class="form-group"><label for="mvNewModel">Model</label><input type="text" id="mvNewModel" oninput="onMoveChange()" /></div>
+            <div class="form-group"><label for="mvNewSerial">Serial number *</label><input type="text" id="mvNewSerial" autocomplete="off" oninput="onMoveChange()" /></div>
+            <div class="form-group"><label for="mvNewFw">Firmware</label><input type="text" id="mvNewFw" oninput="onMoveChange()" /></div>
+            <div class="form-group mv-prj"><label for="mvNewLight">Light source</label>
               <select id="mvNewLight" onchange="onMoveChange()"><option>Laser</option><option>Xenon</option><option>Dual</option></select></div>
-            <div class="form-group mv-prj"><label>Rated lamp / laser hours</label><input type="number" id="mvNewRated" min="0" oninput="onMoveChange()" /></div>
-            <div class="form-group mv-prj"><label>Hours already run on this unit</label><input type="number" id="mvNewHours" min="0" value="0" oninput="onMoveChange()" /></div>
+            <div class="form-group mv-prj"><label for="mvNewRated">Rated lamp / laser hours</label><input type="number" id="mvNewRated" min="0" oninput="onMoveChange()" /></div>
+            <div class="form-group mv-prj"><label for="mvNewHours">Hours already run on this unit</label><input type="number" id="mvNewHours" min="0" value="0" oninput="onMoveChange()" /></div>
           </div>
         </div>
 
@@ -842,9 +897,9 @@
             <div class="form-group" id="mvMvToWrap"></div>
           </div>
           <div class="form-grid" id="mvMvManual">
-            <div class="form-group"><label>Make</label><input type="text" id="mvMvMake" /></div>
-            <div class="form-group"><label>Model / part description</label><input type="text" id="mvMvModel" /></div>
-            <div class="form-group"><label>Serial number</label><input type="text" id="mvMvSerial" autocomplete="off" /></div>
+            <div class="form-group"><label for="mvMvMake">Make</label><input type="text" id="mvMvMake" /></div>
+            <div class="form-group"><label for="mvMvModel">Model / part description</label><input type="text" id="mvMvModel" /></div>
+            <div class="form-group"><label for="mvMvSerial">Serial number</label><input type="text" id="mvMvSerial" autocomplete="off" /></div>
           </div>
           <label id="mvMvDownWrap" class="check-item" style="margin-top:10px;">
             <input type="checkbox" id="mvMvDown" checked />
@@ -853,7 +908,7 @@
         </div>
 
         <div class="form-group" style="margin-bottom:12px;">
-          <label>Notes</label>
+          <label for="mvNotes">Notes</label>
           <textarea id="mvNotes" rows="2" placeholder="Reference number, condition of the unit, delivery details..."></textarea>
         </div>
         <div id="mvPreview" style="font-size:12px;line-height:1.7;color:var(--muted);margin-bottom:14px;"></div>
@@ -867,9 +922,9 @@
         <button class="btn-secondary btn-sm" type="button" onclick="exportMovementsCSV()">Download CSV</button>
       </div>
       <div class="filters">
-        <input type="text" id="mvSearch" placeholder="Search serial, model, hall, branch, notes..." oninput="renderMovements()" style="min-width:260px;" />
-        <select id="mvBranchFilter" onchange="renderMovements()"></select>
-        <select id="mvTypeFilter" onchange="renderMovements()">
+        <input type="text" id="mvSearch" aria-label="Search movements" placeholder="Search serial, model, hall, branch, notes..." oninput="renderMovements()" style="min-width:260px;" />
+        <select id="mvBranchFilter" aria-label="Branch" onchange="renderMovements()"></select>
+        <select id="mvTypeFilter" aria-label="Movement type" onchange="renderMovements()">
           <option value="ALL">All Movement Types</option>
           <option>Exchange between halls</option>
           <option>Install / Replacement</option>
@@ -990,7 +1045,7 @@
     <div id="scanBody"></div>
     <div style="display:flex;flex-direction:column;gap:10px;">
       <button type="button" id="scanReport" class="btn-report" onclick="startReport(scanFor)">Report a problem</button>
-      <button type="button" id="scanService" class="btn-primary" onclick="startService(scanFor)">Log booth service</button>
+      <button type="button" id="scanService" class="btn-primary" onclick="startService(scanFor)">Log service</button>
       <button type="button" id="scanCinema" class="btn-primary" onclick="scanChangeCinema()">Change cinema</button>
       <button type="button" class="btn-secondary" onclick="closeScan()">Close</button>
     </div>
@@ -1045,34 +1100,34 @@
     <form id="fleetForm" onsubmit="saveFleet(event)">
       <div class="fleet-sec">Hall</div>
       <div class="form-grid">
-        <div class="form-group"><label>Branch *</label><select id="flBranch" onchange="onFleetBranchChange()"></select></div>
-        <div class="form-group"><label>Screen number *</label><input type="number" id="flScreenNum" min="1" step="1" oninput="onFleetIdPreview()" /></div>
-        <div class="form-group"><label>Hall / Projector / Server ID</label><input type="text" id="flIds" readonly style="opacity:0.8;" /></div>
-        <div class="form-group"><label>Seats *</label><input type="number" id="flSeats" min="0" /></div>
+        <div class="form-group"><label for="flBranch">Branch *</label><select id="flBranch" onchange="onFleetBranchChange()"></select></div>
+        <div class="form-group"><label for="flScreenNum">Screen number *</label><input type="number" id="flScreenNum" min="1" step="1" oninput="onFleetIdPreview()" /></div>
+        <div class="form-group"><label for="flIds">Hall / Projector / Server ID</label><input type="text" id="flIds" readonly style="opacity:0.8;" /></div>
+        <div class="form-group"><label for="flSeats">Seats *</label><input type="number" id="flSeats" min="0" /></div>
         <div class="form-group"><label for="flRatio">Aspect ratio</label><select id="flRatio"><option>Scope</option><option>Flat</option></select></div>
-        <div class="form-group"><label>Install date</label><input type="text" id="flInstall" placeholder="YYYY-MM-DD" /></div>
-        <div class="form-group"><label>Status</label>
+        <div class="form-group"><label for="flInstall">Install date</label><input type="text" id="flInstall" placeholder="YYYY-MM-DD" /></div>
+        <div class="form-group"><label for="flStatus">Status</label>
           <select id="flStatus"><option>Active</option><option>Needs Attention</option><option>Down / Awaiting Parts</option></select></div>
       </div>
       <div class="fleet-sec">Projector</div>
       <div class="form-grid">
-        <div class="form-group"><label>Make *</label><input type="text" id="flPrjMake" /></div>
-        <div class="form-group"><label>Model *</label><input type="text" id="flPrjModel" /></div>
-        <div class="form-group"><label>Serial number</label><input type="text" id="flPrjSerial" autocomplete="off" /></div>
+        <div class="form-group"><label for="flPrjMake">Make *</label><input type="text" id="flPrjMake" /></div>
+        <div class="form-group"><label for="flPrjModel">Model *</label><input type="text" id="flPrjModel" /></div>
+        <div class="form-group"><label for="flPrjSerial">Serial number</label><input type="text" id="flPrjSerial" autocomplete="off" /></div>
         <div class="form-group tcn-col"><label for="flPrjSw">Software version</label><input type="text" id="flPrjSw" /></div>
-        <div class="form-group"><label>Firmware</label><input type="text" id="flPrjFw" /></div>
-        <div class="form-group"><label>Light source *</label>
+        <div class="form-group"><label for="flPrjFw">Firmware</label><input type="text" id="flPrjFw" /></div>
+        <div class="form-group"><label for="flLight">Light source *</label>
           <select id="flLight"><option>Laser</option><option>Xenon</option><option>Dual</option></select></div>
-        <div class="form-group"><label>Rated lamp / laser hours *</label><input type="number" id="flRated" min="0" /></div>
-        <div class="form-group"><label>Runtime hours</label><input type="number" id="flRuntime" min="0" /></div>
+        <div class="form-group"><label for="flRated">Rated lamp / laser hours *</label><input type="number" id="flRated" min="0" /></div>
+        <div class="form-group"><label for="flRuntime">Runtime hours</label><input type="number" id="flRuntime" min="0" /></div>
       </div>
       <div class="fleet-sec">Media server / IMB</div>
       <div class="form-grid">
-        <div class="form-group"><label>Make</label><input type="text" id="flSrvMake" /></div>
-        <div class="form-group"><label>Model</label><input type="text" id="flSrvModel" /></div>
-        <div class="form-group"><label>Serial number</label><input type="text" id="flSrvSerial" autocomplete="off" /></div>
+        <div class="form-group"><label for="flSrvMake">Make</label><input type="text" id="flSrvMake" /></div>
+        <div class="form-group"><label for="flSrvModel">Model</label><input type="text" id="flSrvModel" /></div>
+        <div class="form-group"><label for="flSrvSerial">Serial number</label><input type="text" id="flSrvSerial" autocomplete="off" /></div>
         <div class="form-group tcn-col"><label for="flSrvSw">Software version</label><input type="text" id="flSrvSw" /></div>
-        <div class="form-group"><label>Firmware</label><input type="text" id="flSrvFw" /></div>
+        <div class="form-group"><label for="flSrvFw">Firmware</label><input type="text" id="flSrvFw" /></div>
       </div>
       <div class="fleet-sec kdm-col">For the studio KDM sheet</div>
       <div class="form-grid">
@@ -1086,7 +1141,7 @@
         <div class="form-group tcn-col"><label for="flOwner">Integrator / screen owner</label><input type="text" id="flOwner" placeholder="Cine Technica" /></div>
       </div>
       <label id="flAllWrap" class="kdm-col" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;"><input type="checkbox" id="flAll" style="margin-top:3px;" /><span id="flAllText"></span></label>
-      <div class="form-group" style="margin-top:14px;"><label>Notes</label><textarea id="flNotes" rows="2"></textarea></div>
+      <div class="form-group" style="margin-top:14px;"><label for="flNotes">Notes</label><textarea id="flNotes" rows="2"></textarea></div>
       <div id="fleetHint" style="font-size:12px;color:var(--muted);margin:10px 0;"></div>
       <div style="display:flex;gap:10px;">
         <button type="submit" class="btn-primary" id="fleetSave">Save Changes</button>
@@ -1100,13 +1155,14 @@
   <button type="button" data-go="dashboard" class="active" onclick="switchTab('dashboard')"><svg class="ic" aria-hidden="true"><use href="#i-dashboard"/></svg><span>Overview</span><i class="bn-badge" id="bnBadge" hidden></i></button>
   <button type="button" data-go="registry" onclick="switchTab('registry')"><svg class="ic" aria-hidden="true"><use href="#i-registry"/></svg><span>Registry</span></button>
   <button type="button" data-go="maintenance" class="bn-main" onclick="switchTab('maintenance')"><svg class="ic" aria-hidden="true"><use href="#i-maintenance"/></svg><span>Log service</span></button>
-  <button type="button" data-go="logs" onclick="switchTab('logs')"><svg class="ic" aria-hidden="true"><use href="#i-logs"/></svg><span>History</span></button>
-  <button type="button" id="bnMore" aria-haspopup="true" aria-expanded="false" onclick="toggleMoreMenu()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span>More</span><i class="bn-badge" id="bnMoreBadge" hidden></i></button>
+  <button type="button" data-go="tickets" onclick="switchTab('tickets')"><svg class="ic" aria-hidden="true"><use href="#i-tickets"/></svg><span>Tickets</span><i class="bn-badge" id="bnTicketBadge" hidden></i></button>
+  <button type="button" data-go="logs" class="bn-mgr" onclick="switchTab('logs')"><svg class="ic" aria-hidden="true"><use href="#i-logs"/></svg><span>History</span></button>
+  <button type="button" id="bnMore" data-admin aria-haspopup="true" aria-expanded="false" onclick="toggleMoreMenu()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span>More</span></button>
 </nav>
 <div class="more-menu" id="moreMenu" role="menu" hidden>
-  <button type="button" role="menuitem" data-admin data-go="kdm" onclick="switchTab('kdm')"><svg class="ic" aria-hidden="true"><use href="#i-kdm"/></svg>Studio KDM export</button>
-  <button type="button" role="menuitem" data-admin data-go="movement" onclick="switchTab('movement')"><svg class="ic" aria-hidden="true"><use href="#i-movement"/></svg>Asset movement</button>
-  <button type="button" role="menuitem" data-go="tickets" onclick="switchTab('tickets')"><svg class="ic" aria-hidden="true"><use href="#i-tickets"/></svg>Problem tickets <span class="tab-alert" id="mmBadge" hidden></span></button>
+  <button type="button" role="menuitem" data-go="logs" onclick="switchTab('logs')"><svg class="ic" aria-hidden="true"><use href="#i-logs"/></svg>History</button>
+  <button type="button" role="menuitem" data-admin data-go="kdm" onclick="switchTab('kdm')"><svg class="ic" aria-hidden="true"><use href="#i-kdm"/></svg>KDM export</button>
+  <button type="button" role="menuitem" data-admin data-go="movement" onclick="switchTab('movement')"><svg class="ic" aria-hidden="true"><use href="#i-movement"/></svg>Movement</button>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite">Saved!</div>
@@ -1242,10 +1298,11 @@ function enterApp() {
   applyRole();
   branchTouched = false;
   switchTab("dashboard");
+  loading = !state.screens.length;
   initDropdowns(); renderAll(); prefillTech();
   filmRun(true);
   openScan(false);
-  return syncFromSheet(true).finally(() => { filmRun(false); openScan(true); });
+  return syncFromSheet(true).finally(() => { if (loading) { loading = false; if (!state.screens.length) renderDashboard(); } filmRun(false); openScan(true); });
 }
 async function loginPost(btnId, busy, action, data) {
   const b = document.getElementById(btnId), label = b.textContent;
@@ -1572,7 +1629,7 @@ function renderTickets() {
   if ([...bf.options].some(o => o.value === cur)) bf.value = cur;
   const open = state.tickets.filter(t => t.status !== "Solved").length;
   document.querySelector('[data-tab="tickets"] .tl').innerHTML = "Tickets" + (open ? `<span class="tab-alert">${open}</span>` : "");
-  ["mmBadge", "bnMoreBadge"].forEach(id => { el(id).hidden = !open; el(id).textContent = open || ""; });
+  el("bnTicketBadge").hidden = !open; el("bnTicketBadge").textContent = open || "";
   const sf = el("tkStatusFilter").value, order = { "Show stopped": 0, "Show affected": 1 };
   const rank = t => t.status === "Solved" ? 9 : (order[t.severity] === undefined ? 2 : order[t.severity]);
   const list = state.tickets.filter(t => (sf === "ALL" || (sf === "ACTIVE" ? t.status !== "Solved" || recentlySolved(t) : t.status === sf)) && (bf.value === "ALL" || t.branch === bf.value)).sort((a, b) => rank(a) - rank(b));
@@ -1971,7 +2028,7 @@ function switchTab(tab) {
   if (!canOpen(tab)) tab = "dashboard";
   toggleMoreMenu(false);
   document.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("active", b.dataset.go === tab));
-  document.getElementById("bnMore").classList.toggle("active", ["kdm", "movement", "tickets"].includes(tab));
+  document.getElementById("bnMore").classList.toggle("active", ["kdm", "movement", "logs"].includes(tab));
   document.querySelectorAll(".tab-btn").forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById(`view-${tab}`).classList.add("active");
@@ -2001,6 +2058,11 @@ function initDropdowns() {
 const isDown = s => /^down/i.test(String(s.status || ""));
 const isOff = s => String(s.status || "Active") !== "Active";
 
+function showInRegistry(status) {
+  ["branchFilter", "lightFilter"].forEach(id => { el(id).value = "ALL"; });
+  el("searchInput").value = ""; el("statusFilter").value = status;
+  renderRegistry(); switchTab("registry");
+}
 function showNoPm() {
   switchTab("registry");
   document.getElementById("searchInput").value = "";
@@ -2032,7 +2094,7 @@ function markScreenActive(prjId) {
 
 function updateAlertIndicators(down) {
   const tab = document.querySelector('[data-tab="dashboard"] .tl');
-  if (tab) tab.innerHTML = "Fleet Overview" + (down ? `<span class="tab-alert">${down} Down</span>` : "");
+  if (tab) tab.innerHTML = "Overview" + (down ? `<span class="tab-alert">${down} Down</span>` : "");
   const bd = document.getElementById("bnBadge");
   if (bd) { bd.hidden = !down; bd.textContent = down || ""; }
   const base = "10Star Cinemas | Projector & Booth CMMS";
@@ -2115,6 +2177,7 @@ function saveLampHours() {
   showToast(`Lamp hours saved for ${plural(updates.length, "hall")}.` + (todo ? ` ${todo} still to do.` : " All done this month."));
 }
 
+let loading = false; // the first data of this sign-in is on its way
 function renderDashboard() {
   const totalSeats = state.screens.reduce((a, s) => a + s.seats, 0);
   const lampAlerts = state.screens.filter(s => lampAlert(s));
@@ -2145,7 +2208,7 @@ function renderDashboard() {
   const banner = document.getElementById("auditBanner");
   if (!state.screens.length) {
     banner.style.display = "flex";
-    banner.innerHTML = `<div><strong>No data loaded yet.</strong> Click Sync now to load it.</div>`;
+    banner.innerHTML = loading ? "<div><strong>Loading your data…</strong></div>" : `<div><strong>No data loaded yet.</strong> Tap Sync now to load it.</div>`;
   } else if (missingSerials.length || missingKdm.length) {
     banner.style.display = "flex";
     banner.innerHTML = `
@@ -2162,38 +2225,21 @@ function renderDashboard() {
     banner.style.display = "none";
   }
 
-  document.getElementById("kpiGrid").innerHTML = `
-    <div class="card">
-      <div class="kpi-label">Active screens</div>
-      <div class="kpi-val">${activeScreens.length} <span style="font-size:15px;font-weight:600;color:var(--muted);">of ${state.screens.length}</span></div>
-      <div class="kpi-sub">${plural(state.branches.length, "branch", "branches")}, ${plural(totalSeats, "seat")} in total</div>
-    </div>
-    <div class="card" style="${downScreens.length ? "border-color:rgba(242,109,109,0.6);background:rgba(242,109,109,0.08);" : ""}">
-      <div class="kpi-label">Screens down</div>
-      <div class="kpi-val" style="color:${downScreens.length ? "var(--red)" : "var(--green)"};">${downScreens.length}</div>
-      <div class="kpi-sub">${attnScreens.length ? attnScreens.length + " more need attention" : (downScreens.length ? "Not available for shows" : "All screens running")}</div>
-    </div>
-    <div class="card">
-      <div class="kpi-label">Light source</div>
-      <div class="kpi-val" style="color:var(--blue);">${state.screens.filter(x => x.lightType === "Laser").length} <span style="font-size:15px;font-weight:600;color:var(--muted);">laser</span></div>
-      <div class="kpi-sub">${state.screens.filter(x => x.lightType === "Xenon").length} Xenon, ${state.screens.filter(x => x.lightType === "Dual").length} dual-lamp</div>
-    </div>
-    <div class="card">
-      <div class="kpi-label">Lamps at 85% or more</div>
-      <div class="kpi-val" style="color:${lampAlerts.length ? 'var(--amber)' : 'var(--green)'};">${lampAlerts.length}</div>
-      <div class="kpi-sub">Plan a bulb order or swap</div>
-    </div>
-    <div class="card">
-      <div class="kpi-label">Maintenance records</div>
-      <div class="kpi-val" style="color:var(--green);">${state.logs.length}</div>
-      <div class="kpi-sub">Shared with every device</div>
-    </div>
-  `;
+  // Each number opens the list behind it
+  const openT = state.tickets.filter(t => t.status !== "Solved"), stopped = openT.filter(t => t.severity === "Show stopped").length;
+  const late = state.screens.filter(pmOverdue).length, never = state.screens.filter(pmNever).length, none = !state.screens.length;
+  const tile = (label, val, sub, tone, go) => `<button type="button" class="card kpi${tone && !none ? " kpi-" + tone : ""}" onclick="${go}"><span class="kpi-label">${label}</span><span class="kpi-val">${none ? "–" : val}</span><span class="kpi-sub">${none ? (loading ? "Loading…" : "No data yet") : sub}</span></button>`;
+  document.getElementById("kpiGrid").innerHTML =
+    tile("Screens running", `${activeScreens.length} <small>of ${state.screens.length}</small>`, downScreens.length || attnScreens.length ? [downScreens.length ? downScreens.length + " down" : "", attnScreens.length ? attnScreens.length + " to check" : ""].filter(Boolean).join(", ") : "All screens running", downScreens.length ? "bad" : attnScreens.length ? "warn" : "ok", downScreens.length || attnScreens.length ? "showDownScreens()" : "showInRegistry('ALL')")
+    + tile("Open tickets", openT.length, stopped ? `${plural(stopped, "show")} stopped` : openT.length ? "No show stopped" : "No open problems", stopped ? "bad" : openT.length ? "warn" : "ok", "switchTab('tickets')")
+    + tile("Lamps at 85% or more", lampAlerts.length, lampAlerts.length ? "Plan a bulb order or swap" : "All lamps under 85%", lampAlerts.length ? "warn" : "ok", "showInRegistry('ALERT')")
+    + tile("PM overdue", late, never ? `${plural(never, "hall")} without a PM yet` : late ? "Service these halls first" : "All halls up to date", late ? "warn" : never ? "" : "ok", `showInRegistry('${late || !never ? "PM" : "NOPM"}')`);
 
   const stCount = {};
   state.branches.forEach(b => { stCount[b.state] = (stCount[b.state] || 0) + 1; });
-  const bs = document.getElementById("branchSummary");
-  if (bs) bs.textContent = state.branches.length ? Object.keys(stCount).map(k => `${stCount[k]} ${k}`).join(", ") + ". Select a branch to see its halls." : "Select a branch to see its halls";
+  const bs = document.getElementById("branchSummary"), one = state.branches.length === 1;
+  document.getElementById("branchTitle").textContent = one ? "Your cinema" : "Branches";
+  if (bs) bs.textContent = one ? "Select it to see its halls" : state.branches.length ? Object.keys(stCount).map(k => `${stCount[k]} ${k}`).join(", ") + ". Select a branch to see its halls." : "Select a branch to see its halls";
   const bsub = document.getElementById("brandSub");
   if (bsub) bsub.textContent = (Object.keys(stCount).length ? Object.keys(stCount).join(" and ") + " circuit. " : "") + "Integrator: Cine Technica";
   const bg = document.getElementById("branchGrid");
@@ -2215,7 +2261,7 @@ function renderDashboard() {
         </div>
         <div style="font-size:13px;color:var(--muted);">${esc(b.city)}, ${esc(b.state)}. ${plural(halls.length, "screen")}, ${plural(seats, "seat")}</div>
         <div style="font-size:13px;">Projectors: <strong>${esc(models)}</strong></div>
-        <div data-admin style="font-size:11px;color:${b.kdmEmail ? 'var(--muted)' : 'var(--amber)'};">
+        <div data-admin style="font-size:12px;color:${b.kdmEmail ? 'var(--muted)' : 'var(--amber)'};">
           KDM email: ${esc(b.kdmEmail) || 'missing'}
         </div>
       </div>
@@ -2228,9 +2274,9 @@ function renderDashboard() {
   const watchItems = state.screens
     .filter(x => needsCheck(x) || (listNoPm && pmNever(x)))
     .sort((x, y) => rank(x) - rank(y));
-  const noPmRow = listNoPm ? "" : `<tr><td class="act" colspan="7"><div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;"><span><strong>${watchItems.length ? "Also: " : ""}${onlyNoPm.length} halls</strong> have no PM recorded yet.</span><button class="btn-secondary btn-sm" onclick="showNoPm()">Show the list</button></div></td></tr>`;
+  const noPmRow = listNoPm ? "" : `<tr><td class="act" colspan="6"><div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;"><span><strong>${watchItems.length ? "Also: " : ""}${onlyNoPm.length} halls</strong> have no PM recorded yet.</span><button class="btn-secondary btn-sm" onclick="showNoPm()">Show the list</button></div></td></tr>`;
   const wb = document.getElementById("watchlistBody");
-  wb.innerHTML = watchItems.length || noPmRow ? watchItems.map(x => {
+  wb.innerHTML = !state.screens.length ? `<tr><td class="empty" colspan="6">${loading ? "Loading your data…" : "No data loaded yet."}</td></tr>` : watchItems.length || noPmRow ? watchItems.map(x => {
     const pct = Math.round((x.runtimeHrs / x.ratedHrs) * 100);
     const issues = [];
     if (isDown(x)) issues.push(`<span class="badge badge-danger">Screen down: ${esc(x.status)}</span>`);
@@ -2250,21 +2296,27 @@ function renderDashboard() {
           ? `<button class="btn-primary btn-sm" onclick="quickLog(this.dataset.p, 'Lamp Replacement')" data-p="${p}">Log lamp change</button>`
           : openTickets(x).length && !pmOverdue(x)
             ? `<button class="btn-secondary btn-sm" onclick="switchTab('tickets')">View ticket</button>`
-            : `<button class="btn-primary btn-sm" onclick="quickLog(this.dataset.p, PM_CATEGORY)" data-p="${p}">Log PM</button>`;
+            : `<button class="${pmOverdue(x) ? "btn-primary" : "btn-secondary"} btn-sm" onclick="quickLog(this.dataset.p, PM_CATEGORY)" data-p="${p}">Log PM</button>`;
     return `
       <tr class="${isDown(x) ? "row-down" : isOff(x) ? "row-attn" : ""}">
-        <td data-label="Asset ID"><strong>${esc(x.prjId)}</strong></td>
-        <td data-label="Hall">${esc(x.hallId)}</td>
-        <td data-label="Projector"><div class="cv">${esc(x.prjMake)} ${esc(x.prjModel)}<br><span style="font-size:11px;color:var(--muted);">S/N: ${esc(x.prjSerial)}</span></div></td>
+        <td data-label="Hall"><strong>${esc(x.hallId)}</strong><div class="ph-line">${esc(x.prjMake)} ${esc(x.prjModel)}, ${esc(x.lightType)}, ${x.runtimeHrs.toLocaleString()} / ${x.ratedHrs.toLocaleString()} h</div></td>
+        <td data-label="Projector"><div class="cv">${esc(x.prjMake)} ${esc(x.prjModel)}<br><span style="font-size:12px;color:var(--muted);">S/N: ${esc(x.prjSerial)}</span></div></td>
         <td data-label="Light">${esc(x.lightType)}</td>
         <td data-label="Hours">${x.runtimeHrs.toLocaleString()} / ${x.ratedHrs.toLocaleString()} h</td>
         <td data-label="Issue"><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">${issues.join("")}</div></td>
         <td class="act"><div style="display:flex;gap:6px;flex-wrap:wrap;">${action}</div></td>
       </tr>
     `;
-  }).join("") + noPmRow : `<tr><td class="empty" colspan="7">Nothing needs attention. All screens are running, lamps are under 85%, no PM is overdue and no ticket is open.</td></tr>`;
+  }).join("") + noPmRow : `<tr><td class="empty" colspan="6">Nothing needs attention. All screens are running, lamps are under 85%, no PM is overdue and no ticket is open.</td></tr>`;
 }
 
+const openRows = new Set(); // cards opened on a phone stay open when new data comes in
+function toggleRow(b) {
+  const p = b.dataset.p, on = !openRows.has(p);
+  if (on) openRows.add(p); else openRows.delete(p);
+  b.closest("tr").classList.toggle("open", on);
+  b.setAttribute("aria-expanded", on); b.textContent = on ? "Hide details" : "Show details";
+}
 function renderRegistry() {
   const q = document.getElementById("searchInput").value.toLowerCase();
   const bf = document.getElementById("branchFilter").value;
@@ -2288,7 +2340,7 @@ function renderRegistry() {
 
   const regBody = document.getElementById("registryBody");
   if (!filtered.length) {
-    regBody.innerHTML = `<tr><td class="empty" colspan="9">${state.screens.length ? "No screens match these filters. Clear the search or choose All in the filters." : "No screens loaded yet. Click Sync now to load them."}</td></tr>`;
+    regBody.innerHTML = `<tr><td class="empty" colspan="8">${state.screens.length ? "No screens match these filters. Clear the search or choose All in the filters." : "No screens loaded yet. Click Sync now to load them."}</td></tr>`;
     return;
   }
   regBody.innerHTML = filtered.map(s => {
@@ -2302,26 +2354,26 @@ function renderRegistry() {
     const pmCell = !pm.last ? `<span style="color:var(--muted);font-size:13px;">No PM recorded yet</span>`
       : `<div style="font-size:13px;">${esc(pm.last)}</div>` + (pm.overdueDays ? `<span class="badge badge-danger">Overdue ${plural(pm.overdueDays, "day")}</span>` : `<span style="font-size:12px;color:${pm.daysLeft <= 14 ? "var(--amber)" : "var(--muted)"};">Due ${esc(pm.due)} (${pm.daysLeft} d)</span>`);
     return `
-      <tr class="${isDown(s) ? "row-down" : isOff(s) ? "row-attn" : ""}">
-        <td data-label="Asset ID"><strong>${esc(s.prjId)}</strong></td>
-        <td data-label="Hall"><strong>${esc(s.hallId)}</strong></td>
+      <tr class="${isDown(s) ? "row-down" : isOff(s) ? "row-attn" : ""}${openRows.has(s.prjId) ? " open" : ""}">
+        <td data-label="Hall" style="white-space:nowrap;"><strong>${esc(s.hallId)}</strong><div class="qr-id">${esc(s.prjId)}</div></td>
         <td data-label="Projector"><div class="cv">${esc(s.prjMake)} <strong>${esc(s.prjModel)}</strong><br>
-          <span style="font-size:11px;color:${s.prjSerial==='MISSING'?'var(--amber)':'var(--muted)'};">
+          <span style="font-size:12px;color:${s.prjSerial==='MISSING'?'var(--amber)':'var(--muted)'};">
             S/N ${esc(s.prjSerial)}. Firmware ${esc(s.prjFw)}
           </span></div></td>
         <td data-label="Lamp"><div class="cv"><span class="badge badge-info">${esc(s.lightType)}</span>
           <div style="font-size:12px;margin-top:3px;">${Number(s.runtimeHrs).toLocaleString()} / ${Number(s.ratedHrs).toLocaleString()} hrs (${pct}%)</div>
           <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${barColor};"></div></div></div></td>
         <td data-label="Media server"><div class="cv">${esc(s.srvMake)} ${esc(s.srvModel)}<br>
-          <span style="font-size:11px;color:var(--muted);">S/N ${esc(s.srvSerial)}. Firmware ${esc(s.srvFw)}</span></div></td>
+          <span style="font-size:12px;color:var(--muted);">S/N ${esc(s.srvSerial)}. Firmware ${esc(s.srvFw)}</span></div></td>
         <td data-label="Seats, ratio, audio" style="font-size:12px;"><div class="cv">
           ${Number(s.seats).toLocaleString()} seats, ${esc(s.ratio)}${s.audio === undefined ? "" : `<br>${s.audio ? "Audio " + esc(s.audio) : `<span style="color:var(--muted);">Audio not set</span>`}${s.hfr ? "<br>HFR " + esc(s.hfr) : ""}`}
         </div></td>
         <td data-label="Status">${statusBadge}</td>
         <td data-label="Last PM"><div class="cv">${pmCell}</div></td>
+        <td class="more-cell"><button type="button" class="linkish" data-p="${esc(s.prjId)}" aria-expanded="${openRows.has(s.prjId)}" onclick="toggleRow(this)">${openRows.has(s.prjId) ? "Hide details" : "Show details"}</button></td>
         <td class="act" data-admin>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn-primary btn-sm" data-p="${esc(s.prjId)}" onclick="quickLog(this.dataset.p, PM_CATEGORY)">Log PM</button>
+          <div style="display:flex;gap:6px;">
+            <button class="${pm.overdueDays ? "btn-primary" : "btn-secondary"} btn-sm" data-p="${esc(s.prjId)}" onclick="quickLog(this.dataset.p, PM_CATEGORY)">Log PM</button>
             <button class="btn-secondary btn-sm" onclick="openFleetEdit(this.dataset.p)" data-p="${esc(s.prjId)}">Edit details</button>
           </div>
         </td>
@@ -2346,8 +2398,9 @@ function changedBox(id) { const b = document.getElementById(id); return b.value 
 function changedStatus() { return changedBox("fStatus") || undefined; }
 function fillHallBoxes(s, all) {
   const b = state.branches.find(x => x.code === s.branch) || { name: s.branch };
-  document.getElementById("fHallInfo").value = `${s.hallId} — ${b.name} (${s.seats} seats)`;
-  document.getElementById("fServerInfo").value = `${s.srvId} | ${s.srvMake} ${s.srvModel}`;
+  document.getElementById("fHallInfo").value = `${b.name}, ${plural(s.seats, "seat")}`;
+  document.getElementById("fServerInfo").value = `${s.srvMake} ${s.srvModel}`;
+  document.getElementById("fHoursLast").textContent = `Last: ${Number(s.runtimeHrs).toLocaleString()} h`;
   const now = { fPrjSerial: !s.prjSerial || s.prjSerial === "MISSING" ? "" : s.prjSerial, fSrvSerial: !s.srvSerial || s.srvSerial === "MISSING" ? "" : s.srvSerial, fHours: s.runtimeHrs, fStatus: s.status };
   Object.keys(now).forEach(id => {
     if (!all && changedBox(id) !== undefined) return; // someone is typing here
@@ -2376,8 +2429,8 @@ function renderChecklist() {
   checklistFor = s.prjId;
   const swap = isSwapCat();
   document.getElementById("checklistTitle").textContent = swap
-    ? `Parts Swapping Checklist — ${s.hallId}`
-    : `Adaptive Booth Checklist — ${s.prjMake} ${s.prjModel} (${s.lightType})`;
+    ? `Parts swapping checklist for ${s.hallId}`
+    : `Checklist for ${s.prjMake} ${s.prjModel} (${s.lightType})`;
   const items = swap ? CHECKLISTS["Parts Swapping"] : (CHECKLISTS[s.lightType] || CHECKLISTS.Laser);
   document.getElementById("checklistContainer").innerHTML = items.map(item => `
     <label class="check-item">
@@ -2387,14 +2440,27 @@ function renderChecklist() {
   `).join("");
 }
 
+// Shows how much is ticked and filled in. The optional part opens by itself when the work needs it or a draft used it.
+const MORE_BOXES = ["fBrightness", "fTemp", "fCost", "fFirmware"];
+document.getElementById("mntMore").addEventListener("invalid", () => { document.getElementById("mntMore").open = true; }, true);
+function formCounts() {
+  const all = document.querySelectorAll('input[name="chkItem"]'), on = [...all].filter(c => c.checked).length;
+  el("checkCount").textContent = all.length ? `${on} of ${all.length} done` : "";
+  const filled = MORE_BOXES.filter(id => Number(el(id).value) || (id === "fFirmware" && el(id).value.trim())).length
+    + ["fPrjSerial", "fSrvSerial"].filter(id => changedBox(id) !== undefined).length;
+  el("moreCount").textContent = filled ? `${filled} filled in` : "Optional";
+  return filled;
+}
 function applyCategoryUI() {
   const swap = isSwapCat();
   document.getElementById("swapPanel").style.display = swap ? "block" : "none";
   document.getElementById("fFirmware").disabled = swap;
   document.getElementById("fHoursLabel").textContent = document.getElementById("fCategory").value === "Lamp Replacement"
-    ? "Hours on the OLD lamp *" : "Projector Runtime Hours at Service *";
+    ? "Hours on the OLD lamp *" : "Projector hours now *";
   if (swap) buildSwapTargets();
   renderChecklist();
+  if (["Firmware Update", "Optical Calibration", "Lamp Replacement"].includes(el("fCategory").value)) el("mntMore").open = true;
+  formCounts();
   onSwapChange(true);
 }
 
@@ -2424,7 +2490,7 @@ function onSwapChange(noSave) {
   const a = selectedScreen();
   const b = state.screens.find(x => x.prjId === document.getElementById("fSwapTarget").value);
   if (g === "other") {
-    pv.innerHTML = "Logged only. The Projector & IMB Registry will <strong>not</strong> change.";
+    pv.innerHTML = "Logged only. The Registry will <strong>not</strong> change.";
   } else if (!a || !b) {
     pv.textContent = "Select the hall you swapped with to see what will change in the registry.";
   } else {
@@ -2447,6 +2513,7 @@ function refreshProjectorOptions() {
 }
 
 function saveDraft() {
+  formCounts();
   const checked = [...document.querySelectorAll('input[name="chkItem"]:checked')].map(c => c.value);
   const draft = {
     prjId: document.getElementById("fProjector").value,
@@ -2469,7 +2536,7 @@ function saveDraft() {
   };
   myDraft = JSON.stringify(draft);
   localStorage.setItem("10star_cmms_draft", myDraft);
-  document.getElementById("autoSaveIndicator").textContent = "Offline draft auto-saved (" + new Date().toLocaleTimeString() + ")";
+  document.getElementById("autoSaveIndicator").textContent = "Draft saved " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
 // The form of this tab. A scan often opens a second tab, and its draft must not land on what is typed here.
@@ -2504,6 +2571,7 @@ function restoreDraft() {
   if (isAdmin() && d.newPrjSerial !== undefined) document.getElementById("fPrjSerial").value = d.newPrjSerial;
   if (isAdmin() && d.newSrvSerial !== undefined) document.getElementById("fSrvSerial").value = d.newSrvSerial;
   if (d.unticked) document.querySelectorAll('input[name="chkItem"]').forEach(c => { c.checked = (d.checked || []).includes(c.value); }); // drafts from older versions had every box ticked
+  if (formCounts()) el("mntMore").open = true;
 }
 
 function clearDraft() {
@@ -2681,7 +2749,7 @@ function submitMaintenance(e) {
 
 function renderLogs() {
   const body = document.getElementById("logsBody");
-  if (!state.logs.length) { body.innerHTML = `<tr><td class="empty" colspan="8">No maintenance records yet. Use "Log booth service" to add the first one.</td></tr>`; return; }
+  if (!state.logs.length) { body.innerHTML = `<tr><td class="empty" colspan="8">No maintenance records yet. Use Log service to add the first one.</td></tr>`; return; }
   body.innerHTML = state.logs.map(l => {
     const cat = String(l.cat || "");
     return `
@@ -2691,10 +2759,9 @@ function renderLogs() {
       <td><strong>${esc(l.hallId)}</strong><br><span style="font-size:12px;color:var(--muted);">${esc(l.model)}</span></td>
       <td><span class="badge ${cat==='Lamp Replacement'?'badge-info':cat==='Parts Swapping'?'badge-warn':'badge-ok'}">${esc(cat)}</span></td>
       <td>${Number(l.hours || 0).toLocaleString()} h</td>
-      <td>${esc(l.fl)} fL / ${esc(l.temp)} °C</td>
+      <td>${[["fl", "fL"], ["temp", "°C"]].map(([k, u]) => /\d/.test(l[k]) ? `${esc(l[k])} ${u}` : "").filter(Boolean).join(" / ") || "-"}</td>
       <td style="max-width:340px;">
-        <div style="font-size:12px;color:var(--blue);">${esc((l.checklist || []).join(", "))}</div>
-        <div style="font-size:13px;margin-top:2px;">${esc(l.notes)}</div>
+        ${(l.checklist || []).length ? `<div style="font-size:13px;color:var(--muted);">${esc(l.checklist.join(", "))}</div>` : ""}${/^\s*-?\s*$/.test(l.notes) ? ((l.checklist || []).length ? "" : "-") : `<div style="font-size:14px;margin-top:2px;">${esc(l.notes)}</div>`}
       </td>
       <td>${esc(l.tech)}<br><span style="font-size:12px;color:var(--muted);">RM ${Number(l.cost || 0).toFixed(2)}</span></td>
     </tr>`;
@@ -3252,7 +3319,7 @@ function filteredMovements() {
 }
 
 function locCell(branch, loc) {
-  return `<strong>${esc(loc)}</strong>` + (branch ? `<br><span style="font-size:11px;color:var(--muted);">${esc(branchName(branch))}</span>` : "");
+  return `<strong>${esc(loc)}</strong>` + (branch ? `<br><span style="font-size:12px;color:var(--muted);">${esc(branchName(branch))}</span>` : "");
 }
 
 function renderMovements() {
@@ -3273,8 +3340,8 @@ function renderMovements() {
     <tr>
       <td><strong>${esc(m.id)}</strong></td>
       <td>${esc(m.date) || "-"}</td>
-      <td><strong>${esc(m.assetType)}</strong><br><span style="font-size:11px;color:var(--muted);">${esc((m.make + " " + m.model).trim())}</span>
-        ${m.serial ? `<br><a href="#" data-s="${esc(m.serial)}" onclick="mvSearchSerial(this.dataset.s);return false;" style="font-size:11px;color:var(--blue);">S/N: ${esc(m.serial)}</a>` : ""}</td>
+      <td><strong>${esc(m.assetType)}</strong><br><span style="font-size:12px;color:var(--muted);">${esc((m.make + " " + m.model).trim())}</span>
+        ${m.serial ? `<br><a href="#" data-s="${esc(m.serial)}" onclick="mvSearchSerial(this.dataset.s);return false;" style="font-size:12px;color:var(--blue);">S/N: ${esc(m.serial)}</a>` : ""}</td>
       <td>${locCell(m.fromBranch, m.fromLocation)}</td>
       <td>${locCell(m.toBranch, m.toLocation)}</td>
       <td><span class="badge ${typeBadge[m.moveType] || "badge-info"}">${esc(m.moveType)}</span>${isInterBranch(m) ? `<br><span class="badge badge-info" style="margin-top:4px;">Inter-branch</span>` : ""}</td>
@@ -3348,7 +3415,7 @@ function openFleetEdit(prjId, focusId) {
   const sn = document.getElementById("flScreenNum"); sn.value = x.screenNum; sn.disabled = true;
   document.getElementById("flIds").value = `${x.hallId} | ${x.prjId} | ${x.srvId}`;
   fleetFill(x);
-  document.getElementById("fleetHint").textContent = "Branch, screen number and IDs can not be changed after a screen is created. To log a lamp change or service, use Log Booth Maintenance so the history is kept.";
+  document.getElementById("fleetHint").textContent = "Branch, screen number and IDs can not be changed after a screen is created. To log a lamp change or service, use Log service so the history is kept.";
   document.getElementById("fleetSave").textContent = "Save Changes";
   modalOpener = document.activeElement; document.getElementById("fleetModal").style.display = "flex";
   setTimeout(() => { const f = (focusId && document.getElementById(focusId)) || document.querySelector("#fleetModal select:not([disabled]), #fleetModal input:not([readonly])"); if (f) { f.focus(); if (focusId && f.select) f.select(); } }, 30);
@@ -3492,7 +3559,7 @@ function renderAll() {
   refreshBranchFilter();
   refreshMovementOptions();
   const rt = document.querySelector('[data-tab="registry"] .tl');
-  if (rt) rt.textContent = `Projector & IMB Registry (${state.screens.length})`;
+  if (rt) rt.textContent = `Registry (${state.screens.length})`;
   renderDashboard();
   renderRegistry();
   renderLogs();
