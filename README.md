@@ -153,7 +153,7 @@ Use it to track where each projector and media server has been. Pick a movement 
 
 ## Version numbers
 
-The bottom of the portal shows both versions, for example `Portal v2.11.2 | Script v15`.
+The bottom of the portal shows both versions, for example `Portal v2.12.0 | Script v15`.
 
 - **Portal** (`PORTAL_VERSION` in `index.html`) has three numbers. Raise the first for a big change (3.0.0), the second for a new feature (2.6.0) and the third for a small fix (2.5.1).
 - **Script** (`SCRIPT_VERSION` in the `.gs` file) is the version number Google shows in **Deploy > Manage deployments**. Set it before deploying. Versions up to 10 do not report a number, so the portal shows `Script v10 or earlier`.
@@ -162,6 +162,7 @@ The bottom of the portal shows both versions, for example `Portal v2.11.2 | Scri
 
 | Portal | Date | Changes |
 |--------|------|---------|
+| 2.12.0 | 2027-01-01 | Clearer layout: Needs action comes first on Overview and each number opens its list, the service form follows the order of the work, Tickets is on the phone bar, phone cards start with the hall, and section names are shorter. Labels and contrast fixed. No script change |
 | 2.11.2 | 2027-01-01 | Messages in the portal say 10Star CMMS, system or data file, and no longer name the Google Sheet. No script change |
 | 2.11.1 | 2026-12-31 | **Scan QR tag** stands beside the hall list in both forms, so the boxes in the row stay level; the projector list starts with the hall code. No script change |
 | 2.11.0 | 2026-12-29 | The status at the top shows when the data was last read from the Google Sheet, also without internet. No script change |
