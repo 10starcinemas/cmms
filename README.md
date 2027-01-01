@@ -113,7 +113,7 @@ You do not need to open the Google Sheet to change the `Screens` tab.
 - **+ Add screen**: pick the branch and screen number (the next free number is suggested). The hall, projector and server IDs are created automatically, for example `BKT-H06`, `PRJ-BKT-H06`, `SRV-BKT-H06`.
 - Branch, screen number and IDs can not be changed after a screen is created, because service history and movements are linked to them.
 - Screens can not be deleted from the portal. To retire a hall, set its status to *Down / Awaiting Parts* and add a note, or delete the row in the sheet by hand if you are sure.
-- To exchange units between halls use **Asset Movement**, and for a lamp change or service use **Log service**, so the history is kept.
+- To exchange units between halls use **Movement**, and for a lamp change or service use **Log service**, so the history is kept.
 
 ## Asset Movement
 
@@ -252,7 +252,7 @@ To add the icon, tap the cinema or role name in the header, then **Add to home s
 
 The registry and the watchlist show one card per screen, with the hall name, status and buttons. The browser remembers the last branch chosen in the registry, so that branch's projectors are listed first in the maintenance form. It also remembers the name typed in Performed By and Updated by.
 
-On a phone the sections are in a bar at the bottom of the screen: Overview, Registry, Log service, Tickets and History. For an IT Administrator the last button is **More**, which opens History, KDM export and Movement. The red number on Overview is how many screens are down. The red number on More is how many problem tickets are not solved.
+On a phone the sections are in a bar at the bottom of the screen: Overview, Registry, Log service, Tickets and History. For an IT Administrator the last button is **More**, which opens History, KDM export and Movement. The red number on Overview is how many screens are down. The red number on Tickets is how many problem tickets are not solved.
 
 ## Problem tickets
 

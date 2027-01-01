@@ -152,6 +152,7 @@
     .kpi-bad { border-color: rgba(242,109,109,0.6); background: linear-gradient(rgba(242,109,109,0.08), rgba(242,109,109,0.08)) var(--surface); } .kpi-bad .kpi-sub { color: var(--bad-t); font-weight: 600; }
     .kpi-warn .kpi-sub { color: var(--warn-t); font-weight: 600; } .kpi-ok .kpi-sub { color: var(--ok-t); }
     .ph-line, .more-cell { display: none; }
+    @media (max-width: 1300px) { #registryBody td.act > div { flex-wrap: wrap; } }
     .qr-id { font-size: 12px; color: var(--muted); }
     #registryBody td.act button { white-space: nowrap; }
     /* Service form: steps in the order the work is done */
@@ -397,8 +398,14 @@
       .kpi .kpi-val { font-size: 28px; margin: 2px 0; }
       .kpi { padding: 10px 12px; }
       .card { padding: 14px; }
-      .save-bar { position: sticky; bottom: calc(67px + env(safe-area-inset-bottom)); z-index: 5; margin: 18px -14px -14px; padding: 10px 14px; background: var(--surface); border-top: 1px solid var(--border); border-radius: 0 0 12px 12px; }
-      .save-bar .btn-primary { flex: 1; }
+      .save-bar { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 5; margin: 18px -14px -14px; padding: 10px 14px; background: var(--surface); border-top: 1px solid var(--border); border-radius: 0 0 12px 12px; }
+      .save-bar { gap: 8px; } .save-bar .btn-primary { flex: 1; } .save-bar button { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+      /* Nothing in use ends up behind the bars at the bottom, and a message never covers the Save button */
+      html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+      html:has(#view-maintenance.active) { scroll-padding-bottom: calc(152px + env(safe-area-inset-bottom)); }
+      .toast { width: max-content; }
+      body:has(#view-maintenance.active) .toast { bottom: calc(144px + env(safe-area-inset-bottom)); }
+      .bottom-nav span { white-space: nowrap; }
       .step { margin-top: 20px; padding-top: 14px; }
       .checklist-box { gap: 6px; } .check-item { min-height: 44px; }
 
@@ -1298,11 +1305,11 @@ function enterApp() {
   applyRole();
   branchTouched = false;
   switchTab("dashboard");
-  loading = !state.screens.length;
+  loading = !state.screens.length; const mine = session;
   initDropdowns(); renderAll(); prefillTech();
   filmRun(true);
   openScan(false);
-  return syncFromSheet(true).finally(() => { if (loading) { loading = false; if (!state.screens.length) renderDashboard(); } filmRun(false); openScan(true); });
+  return syncFromSheet(true).finally(() => { if (loading && session === mine) { loading = false; if (!state.screens.length) renderDashboard(); } filmRun(false); openScan(true); });
 }
 async function loginPost(btnId, busy, action, data) {
   const b = document.getElementById(btnId), label = b.textContent;
@@ -2045,8 +2052,8 @@ function initDropdowns() {
   kb.innerHTML = "";
   state.branches.forEach(b => {
     const count = state.screens.filter(s => s.branch === b.code).length;
-    bf.innerHTML += `<option value="${b.code}">${b.code} — ${b.name} (${count})</option>`;
-    kb.innerHTML += `<option value="${b.code}">${b.code} — ${b.name} (${b.city})</option>`;
+    bf.innerHTML += `<option value="${esc(b.code)}">${esc(b.code)} — ${esc(b.name)} (${count})</option>`;
+    kb.innerHTML += `<option value="${esc(b.code)}">${esc(b.code)} — ${esc(b.name)} (${esc(b.city)})</option>`;
   });
 
   refreshProjectorOptions();
@@ -2442,7 +2449,13 @@ function renderChecklist() {
 
 // Shows how much is ticked and filled in. The optional part opens by itself when the work needs it or a draft used it.
 const MORE_BOXES = ["fBrightness", "fTemp", "fCost", "fFirmware"];
-document.getElementById("mntMore").addEventListener("invalid", () => { document.getElementById("mntMore").open = true; }, true);
+let moreFor = ""; // the work the optional part was last opened for, so it stays closed when someone closes it
+document.getElementById("mntMore").addEventListener("invalid", e => {
+  document.getElementById("mntMore").open = true;
+  const first = document.querySelector("#mntForm :invalid:not(fieldset)");
+  if (e.target === first) setTimeout(() => first.scrollIntoView({ block: "center" }), 0);
+}, true);
+document.getElementById("mntForm").addEventListener("reset", () => { moreFor = ""; document.getElementById("mntMore").open = false; });
 function formCounts() {
   const all = document.querySelectorAll('input[name="chkItem"]'), on = [...all].filter(c => c.checked).length;
   el("checkCount").textContent = all.length ? `${on} of ${all.length} done` : "";
@@ -2459,7 +2472,9 @@ function applyCategoryUI() {
     ? "Hours on the OLD lamp *" : "Projector hours now *";
   if (swap) buildSwapTargets();
   renderChecklist();
-  if (["Firmware Update", "Optical Calibration", "Lamp Replacement"].includes(el("fCategory").value)) el("mntMore").open = true;
+  const cat = el("fCategory").value;
+  if (moreFor !== cat && ["Firmware Update", "Optical Calibration", "Lamp Replacement"].includes(cat)) el("mntMore").open = true;
+  moreFor = cat;
   formCounts();
   onSwapChange(true);
 }
