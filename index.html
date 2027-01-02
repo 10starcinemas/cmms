@@ -294,6 +294,8 @@
 
     /* Quick filters */
     .chips { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; padding: 3px; margin-left: -3px; }
+    @media (min-width: 701px) { .chips { flex-wrap: wrap; } }
+    @media (forced-colors: active) { .chips button[aria-pressed="true"] { outline: 3px solid Highlight; outline-offset: -3px; } .tab-btn.active::after, .bottom-nav button.active::before { background: Highlight !important; } }
     .chips::-webkit-scrollbar { display: none; }
     .chips button { flex: none; display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; border-color: var(--border-strong); background: var(--surface); color: var(--text); padding: 5px 14px; min-height: 38px; font-size: 14px; }
     .chips button:hover { background: var(--surface-3); }
@@ -344,7 +346,7 @@
     .toast .ic { width: 20px; height: 20px; stroke-width: 2.2; }
     .toast .draw { stroke-dasharray: 1; animation: draw var(--t4) var(--out) 100ms backwards; }
     @keyframes draw { from { stroke-dashoffset: 1; } }
-    body:has(.modal-bg[style*="flex"]) .toast { top: calc(14px + env(safe-area-inset-top)); bottom: auto !important; } /* never over the buttons of an open dialog */
+    body:has(.modal-bg[style*="flex"]) .toast { top: calc(10px + env(safe-area-inset-top)); bottom: auto !important; } /* never over the buttons of an open dialog */
     .toast.err { background: var(--red-fill); color: var(--red-ink); }
     .site-footer { margin-top: auto; padding: 18px 20px; text-align: center; font-size: 13px; letter-spacing: 0.5px; color: var(--muted); border-top: 1px solid var(--border); background: var(--foot); }
 
@@ -407,7 +409,7 @@
       main { padding: 0 12px; margin-top: 16px; }
       .kpi-val { font-size: 36px; }
       /* Dialogs rise from the bottom, where the thumb is */
-      .modal-bg { padding: 32px 0 0; }
+      .modal-bg { padding: 60px 0 0; } /* room for a message above the dialog */
       .modal-card { padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); margin-top: auto; border-width: 1px 0 0; border-radius: 18px 18px 0 0; animation-name: sheetIn; }
       @keyframes sheetIn { from { opacity: 0; transform: translateY(32px); } }
 
@@ -2135,6 +2137,7 @@ function switchTab(tab) {
   openNow().forEach((to, i) => moveMark(was[i], to));
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById(`view-${tab}`).classList.add("active");
+  document.querySelectorAll(".view.active .chips").forEach(showChosen); // it could not scroll while it was hidden
   if (tab === "maintenance") { refreshHallBoxes(); loadQr().catch(() => {}); } // the QR reader is then kept for use without internet
   moveDates();
   if (tab === "kdm") loadPdf().catch(() => {}); // ready before the click, and kept for use without internet
@@ -2427,13 +2430,23 @@ function toggleRow(b) {
 }
 const hasStatus = (x, f) => f === "DOWN" ? isOff(x) : f === "ALERT" ? lampAlert(x) : f === "AUDIT" ? x.prjSerial === "MISSING" : f === "PM" ? pmOverdue(x) : f === "NOPM" ? pmNever(x) : true;
 // One button for each choice of a list, with how many there are. The list itself keeps the choice.
+// The buttons are made once and then only changed, so a sync never takes one away under a finger or moves the row.
 function chips(boxId, listId, count) {
-  const box = el(boxId), list = el(listId), held = box.contains(document.activeElement) ? document.activeElement.dataset.v : "";
-  box.innerHTML = [...list.options].map(o => `<button type="button" data-v="${esc(o.value)}" aria-pressed="${o.value === list.value}">${esc(o.text)} ${waiting() ? "" : `<b>${count(o.value)}</b>`}</button>`).join("");
-  box.onclick = e => { const b = e.target.closest("button"); if (b) { b.focus(); list.value = b.dataset.v; list.onchange(); } };
+  const box = el(boxId), list = el(listId);
+  if (!box.children.length) {
+    box.innerHTML = [...list.options].map(o => `<button type="button" data-v="${esc(o.value)}">${esc(o.text)} <b></b></button>`).join("");
+    box.onclick = e => { const b = e.target.closest("button"); if (b) { list.value = b.dataset.v; list.onchange(); } };
+  }
+  [...box.children].forEach(b => {
+    const n = b.querySelector("b"), t = waiting() ? "" : String(count(b.dataset.v));
+    b.setAttribute("aria-pressed", b.dataset.v === list.value);
+    n.hidden = !t; if (n.textContent !== t) n.textContent = t;
+  });
+  if (box.dataset.at !== list.value) { box.dataset.at = list.value; showChosen(box); }
+}
+function showChosen(box) { // on a phone the row scrolls sideways
   const at = box.querySelector('[aria-pressed="true"]');
-  if (held) box.querySelector(`[data-v="${held}"]`).focus({ preventScroll: true });
-  if (at) box.scrollLeft = at.offsetLeft - box.offsetLeft - 40;
+  if (at && box.clientWidth) box.scrollLeft = at.offsetLeft - box.offsetLeft - 40;
 }
 function renderRegistry() {
   const q = document.getElementById("searchInput").value.toLowerCase();
