@@ -52,6 +52,7 @@
       --ok-t: #5EE0B0; --warn-t: #FDBA74; --bad-t: #FCA5A5; --info-t: #8EC3FF; --shadow: rgba(0,0,0,0.5);
       --line-glow: #FFF6DC;
       color-scheme: dark;
+      --t1: 100ms; --t2: 150ms; --t3: 200ms; --t4: 300ms; --out: cubic-bezier(0.16,1,0.3,1); --in: cubic-bezier(0.7,0,0.84,0);
       --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
     }
@@ -104,6 +105,8 @@
       border: 1px solid var(--border-strong); color: var(--muted); background: rgba(255,255,255,0.03);
     }
     .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    @keyframes spin { to { transform: rotate(1turn); } }
+    .film-run .pill::before { width: 11px; height: 11px; margin: -1.5px; background: none; border: 2px solid currentColor; border-top-color: transparent; animation: spin 1s linear infinite; }
     .pill[data-mode="ok"] { color: var(--green); border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.08); }
     .pill[data-mode="warn"] { color: var(--amber); border-color: rgba(245,158,66,0.45); background: rgba(245,158,66,0.08); }
     .pill[data-mode="bad"] { color: var(--red); border-color: rgba(242,109,109,0.5); background: rgba(242,109,109,0.1); }
@@ -111,9 +114,9 @@
     /* Buttons */
     button {
       cursor: pointer; border: 1px solid transparent; border-radius: 8px; padding: 7px 14px; min-height: 38px;
-      font-size: 14px; font-weight: 600; transition: background-color .15s ease, border-color .15s ease, transform .05s ease;
+      font-size: 14px; font-weight: 600; transition: background-color var(--t2) ease, border-color var(--t2) ease, transform var(--t1) var(--out);
     }
-    button:active:not(:disabled) { transform: translateY(1px); }
+    button:active:not(:disabled) { transform: scale(.98); }
     button:disabled { opacity: .55; cursor: not-allowed; }
     .btn-primary { background: var(--accent); color: var(--accent-ink); }
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
@@ -128,13 +131,30 @@
     }
     .tab-btn {
       background: transparent; color: var(--muted); padding: 12px 14px; border-radius: 0; white-space: nowrap;
-      border: none; border-bottom: 3px solid transparent; font-size: 15px; font-weight: 600; min-height: 46px;
+      border: none; border-bottom: 3px solid transparent; position: relative; font-size: 15px; font-weight: 600; min-height: 46px;
     }
     .tab-btn:hover { color: var(--text); }
     .ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .tab-btn { display: inline-flex; align-items: center; gap: 7px; --ic-bg: var(--bg); }
     .tab-btn.active .ic { color: var(--accent-text); }
-    .tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+    .tab-btn.active { color: var(--text); }
+    .tab-btn.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; background: var(--accent); }
+    /* The gold mark slides from the section that was open to the one that was chosen, and the icon answers once */
+    @keyframes markIn { from { transform: translateX(var(--dx)) scaleX(var(--sx)); } to { transform: none; } }
+    .slid::after, .bottom-nav .slid::before { transform-origin: 0 50%; animation: markIn var(--t4) var(--out); }
+    @keyframes icGrow { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes icTurn { from { transform: rotate(var(--turn)); } to { transform: none; } }
+    @keyframes icSlide { from { transform: translateX(-5px); } to { transform: none; } }
+    .go > * { animation: icGrow var(--t3) var(--out) backwards; }
+    .go.i-dashboard > * { transform-box: fill-box; transform-origin: 50% 50%; }
+    .go.i-dashboard > :nth-child(2) { animation-delay: 50ms; } .go.i-dashboard > :nth-child(3) { animation-delay: 100ms; } .go.i-dashboard > :nth-child(4) { animation-delay: 150ms; }
+    .go.i-registry > *, .go.i-logs > *, .go.i-tickets > * { animation: none; }
+    .go.i-registry > circle { transform-origin: 8.5px 12.2px; animation: icGrow var(--t4) var(--out); }
+    .go.i-logs > path { transform-origin: 12px 12px; --turn: -180deg; animation: icTurn var(--t4) var(--out); }
+    .go.i-tickets > :last-child { transform-origin: 12px 14px; animation: icGrow var(--t4) var(--out); }
+    .go.i-maintenance > * { transform-origin: 12px 12px; --turn: -40deg; animation: icTurn var(--t4) var(--out); }
+    .go.i-kdm > * { transform-origin: 7.5px 15.5px; --turn: -35deg; animation: icTurn var(--t4) var(--out); }
+    .go.i-movement > * { animation: icSlide var(--t4) var(--out); }
 
     main { max-width: 1400px; width: 100%; margin: 24px auto 32px; padding: 0 20px; flex: 1 0 auto; }
     .view { display: none; }
@@ -147,12 +167,15 @@
     .kpi-val { font-family: var(--font-display); font-size: 42px; font-weight: 600; line-height: 1.05; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
     .kpi-sub { font-size: 13px; color: var(--muted); }
     .kpi { display: flex; flex-direction: column; align-items: flex-start; text-align: left; font-weight: 400; color: var(--text); }
+    .kpi .kpi-label { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; width: 100%; } .kpi .ic { width: 20px; height: 20px; }
+    .kpi .kpi-val .sk { width: 54px; height: 30px; margin: 4px 0; } .kpi .kpi-sub .sk { width: 110px; margin: 3px 0; }
+    .kpi-bad .ic { color: var(--bad-t); } .kpi-warn .ic { color: var(--warn-t); } .kpi-ok .ic { color: var(--ok-t); }
     .kpi:hover { border-color: var(--accent); }
     .kpi .kpi-val small { font-size: 16px; font-weight: 600; color: var(--muted); }
     .kpi-bad { border-color: rgba(242,109,109,0.6); background: linear-gradient(rgba(242,109,109,0.08), rgba(242,109,109,0.08)) var(--surface); } .kpi-bad .kpi-sub { color: var(--bad-t); font-weight: 600; }
     .kpi-warn .kpi-sub { color: var(--warn-t); font-weight: 600; } .kpi-ok .kpi-sub { color: var(--ok-t); }
     .ph-line, .more-cell { display: none; }
-    @media (max-width: 1300px) { #registryBody td.act > div { flex-wrap: wrap; } }
+    @media (min-width: 701px) and (max-width: 1300px) { #registryBody td.act > div { flex-direction: column; } }
     .qr-id { font-size: 12px; color: var(--muted); }
     #registryBody td.act button { white-space: nowrap; }
     /* Service form: steps in the order the work is done */
@@ -175,6 +198,16 @@
     #view-kdm .step { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
     #view-kdm .facts dd { overflow-wrap: anywhere; }
     .kdm-sn { font-size: 15px; letter-spacing: .2px; overflow-wrap: anywhere; } .kdm-sub, .kdm-miss { font-size: 13px; } .kdm-sub { color: var(--muted); }
+    .check-item { transition: border-color var(--t2) ease, background-color var(--t2) ease; }
+    @media not (forced-colors: active) {
+      .check-item input { appearance: none; flex: none; width: 20px; height: 20px; min-height: 0; padding: 0; display: grid; place-content: center; border: 1.5px solid var(--border-strong); border-radius: 5px; cursor: pointer; transition: background-color var(--t2) ease; }
+      .check-item input::before { content: ""; width: 12px; height: 12px; background: var(--green-ink); clip-path: polygon(14% 47%, 0 62%, 38% 97%, 100% 20%, 85% 7%, 37% 67%); transform: scale(0); transition: transform var(--t2) var(--out); }
+      .check-item input:checked { background: var(--green-fill); border-color: var(--green-fill); } .check-item input:checked::before { transform: none; }
+    }
+    .check-bar { height: 4px; border-radius: 99px; background: var(--surface-3); overflow: hidden; margin: 0 0 10px; }
+    .check-bar i { display: block; height: 100%; background: var(--green); transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--t4) var(--out); }
+    .more-fields[open] .form-grid { animation: fadeIn var(--t3) ease-out; }
+    .mv-preview { margin-top: 14px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); font-size: 14px; } .mv-preview:empty { display: none; }
     .check-item:has(input:checked) { border-color: var(--green); background: rgba(52,211,153,0.10); }
     .more-fields { margin-top: 22px; border: 1px solid var(--border); border-radius: 10px; }
     .more-fields summary { cursor: pointer; padding: 11px 14px; min-height: 44px; font-weight: 600; font-size: 14px; }
@@ -253,14 +286,27 @@
     tr.row-down td:first-child { box-shadow: inset 3px 0 0 var(--red); }
     tr.row-attn td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
 
+    /* While the first data is on its way: the shape of the page, without numbers */
+    .sk { display: block; height: 14px; border-radius: 6px; background: var(--surface-3); animation: skPulse 1.2s ease-in-out infinite alternate; }
+    @keyframes skPulse { from { opacity: 1; } to { opacity: .45; } }
+    td.sk-cell { text-align: left; padding: 16px 12px; } .sk-cell .sk + .sk { margin-top: 9px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    /* Quick filters */
+    .chips { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; padding: 3px; margin-left: -3px; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chips button { flex: none; display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; border-color: var(--border-strong); background: var(--surface); color: var(--text); padding: 5px 14px; min-height: 38px; font-size: 14px; }
+    .chips button:hover { background: var(--surface-3); }
+    .chips b { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .chips button[aria-pressed="true"] b { color: inherit; }
+
     /* Banners */
     .down-banner {
       background: linear-gradient(rgba(242,109,109,0.13), rgba(242,109,109,0.13)) var(--surface); border: 1px solid rgba(242,109,109,0.55); color: var(--bad-t);
       border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; font-size: 14px;
       display: none; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-      animation: downPulse 2.6s ease-in-out infinite;
     }
-    @keyframes downPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(242,109,109,0); } 50% { box-shadow: 0 0 0 4px rgba(242,109,109,0.18); } }
+    .down-banner .ic { vertical-align: -3px; margin-right: 2px; }
     .alert-banner {
       background: linear-gradient(rgba(245,158,66,0.11), rgba(245,158,66,0.11)) var(--surface); border: 1px solid rgba(245,158,66,0.4);
       border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px;
@@ -281,15 +327,24 @@
     #camVideo { display: block; width: 100%; height: min(56vh, 420px); object-fit: cover; border-radius: 10px; background: #000; }
     .scan-facts { list-style: none; margin: 0 0 16px; padding: 0; line-height: 1.7; }
     /* Dialog, toast, footer */
-    .modal-bg { position: fixed; inset: 0; background: rgba(3,8,20,0.8); z-index: 80; display: none; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow: auto; }
-    .modal-card { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; padding: 22px; width: min(900px, 100%); animation: modalIn .16s ease-out; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(3,8,20,0.8); z-index: 80; display: none; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow: auto; animation: fadeIn var(--t2) ease-out; }
+    @keyframes fadeIn { from { opacity: 0; } }
+    .modal-card { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; padding: 22px; width: min(900px, 100%); animation: modalIn var(--t3) var(--out); }
     @keyframes modalIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
     .fleet-sec { font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--accent-text); letter-spacing: .3px; margin: 18px 0 8px; }
     .toast {
       position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); max-width: min(92vw, 560px); text-align: center;
       background: var(--green-fill); color: var(--green-ink); padding: 10px 20px; border-radius: 10px; font-weight: 600; font-size: 14px;
-      display: none; z-index: 100; box-shadow: 0 10px 30px var(--shadow);
+      display: none; align-items: center; gap: 9px; z-index: 100; box-shadow: 0 10px 30px var(--shadow); pointer-events: none; text-align: left;
+      animation: toastIn var(--t3) var(--out);
     }
+    @keyframes toastIn { from { opacity: 0; translate: 0 8px; } }
+    @keyframes toastOut { to { opacity: 0; translate: 0 8px; } }
+    .toast.out { animation: toastOut var(--t2) var(--in) forwards; }
+    .toast .ic { width: 20px; height: 20px; stroke-width: 2.2; }
+    .toast .draw { stroke-dasharray: 1; animation: draw var(--t4) var(--out) 100ms backwards; }
+    @keyframes draw { from { stroke-dashoffset: 1; } }
+    body:has(.modal-bg[style*="flex"]) .toast { top: calc(14px + env(safe-area-inset-top)); bottom: auto !important; } /* never over the buttons of an open dialog */
     .toast.err { background: var(--red-fill); color: var(--red-ink); }
     .site-footer { margin-top: auto; padding: 18px 20px; text-align: center; font-size: 13px; letter-spacing: 0.5px; color: var(--muted); border-top: 1px solid var(--border); background: var(--foot); }
 
@@ -300,6 +355,7 @@
     .sev label small { display: block; color: var(--muted); font-size: 13px; }
     .sev input { min-height: 0; margin-top: 4px; accent-color: var(--accent); }
     .sev label:has(input:checked) { border-color: var(--accent); background: rgba(212,180,98,0.1); }
+    .acct-menu, .more-menu { animation: modalIn var(--t2) var(--out); }
     /* Login and roles */
     [hidden] { display: none !important; }
     body.role-manager [data-admin] { display: none !important; }
@@ -350,8 +406,10 @@
       nav { padding: 0 8px; }
       main { padding: 0 12px; margin-top: 16px; }
       .kpi-val { font-size: 36px; }
-      .modal-bg { padding: 8px; }
-      .modal-card { padding: 16px; }
+      /* Dialogs rise from the bottom, where the thumb is */
+      .modal-bg { padding: 32px 0 0; }
+      .modal-card { padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); margin-top: auto; border-width: 1px 0 0; border-radius: 18px 18px 0 0; animation-name: sheetIn; }
+      @keyframes sheetIn { from { opacity: 0; transform: translateY(32px); } }
 
       .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
       .kpi-grid .card { padding: 12px 14px; }
@@ -359,7 +417,7 @@
 
       /* Filters fill the row instead of growing with the longest cinema name */
       .filters > select, .filters > input { flex: 1 1 140px; }
-      .filters > button { flex: 1 1 auto; }
+      .filters > button { flex: none; } #searchInput { min-width: 0 !important; } #searchInput ~ select { order: 1; }
 
       /* Bottom navigation on phones */
       nav[role="tablist"] { display: none; }
@@ -424,6 +482,10 @@
       .table-wrap.cards { border: none; background: transparent; overflow: visible; }
       .cards table, .cards tbody, .cards tr, .cards td { display: block; width: 100%; }
       .cards thead { display: none; }
+      /* A list of cards does not sit in one more card */
+      .card:has(> .table-wrap.cards) { background: none; border: none; padding: 0; } .card:has(> .table-wrap.cards) tr:last-child { margin-bottom: 0; }
+      .chips { margin-right: -12px; padding-right: 12px; }
+      tr.fresh :is(td[data-label="Media server"], td[data-label="Seats, ratio, audio"]) { animation: fadeIn var(--t3) ease-out; }
       .cards tr { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 6px 14px; margin-bottom: 12px; }
       .cards tbody tr:hover td { background: transparent; }
       .cards td { border: none; padding: 7px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; text-align: right; }
@@ -466,7 +528,7 @@
       #registryBody .more-cell { display: block; order: 4; padding: 0; text-align: left; } #registryBody .more-cell::before { content: none; }
     }
     @media (max-width: 350px) { header .btn-report { flex: 1 1 100%; } }
-    @media (pointer: coarse) { button { min-height: 44px; } .btn-sm { min-height: 38px; } input, select, textarea { min-height: 44px; } }
+    @media (pointer: coarse) { button { min-height: 44px; } .btn-sm { min-height: 38px; } .chips button { min-height: 44px; } input, select, textarea { min-height: 44px; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
 </head>
@@ -539,7 +601,7 @@
   </div>
 </header>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol><symbol id="i-registry" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10.5" rx="2.2"/><circle cx="8.5" cy="12.2" r="2.7"/><path d="M15 10.5h3.5M15 14h3.5M6 17.5v2.5M18 17.5v2.5"/></symbol><symbol id="i-maintenance" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></symbol><symbol id="i-logs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol><symbol id="i-kdm" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.8 12.2 20 3M15.8 7.2l3 3M18.5 4.5 21 7"/></symbol><symbol id="i-movement" viewBox="0 0 24 24"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"/><circle cx="6.5" cy="18" r="2" fill="var(--ic-bg, none)"/><circle cx="17.5" cy="18" r="2" fill="var(--ic-bg, none)"/></symbol><symbol id="i-tickets" viewBox="0 0 24 24"><path d="M21 4H3v13h5v4l5-4h8z"/><path d="M12 7.5v3.6M12 13.8v.1"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol><symbol id="i-registry" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10.5" rx="2.2"/><circle cx="8.5" cy="12.2" r="2.7"/><path d="M15 10.5h3.5M15 14h3.5M6 17.5v2.5M18 17.5v2.5"/></symbol><symbol id="i-maintenance" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></symbol><symbol id="i-logs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol><symbol id="i-kdm" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.8 12.2 20 3M15.8 7.2l3 3M18.5 4.5 21 7"/></symbol><symbol id="i-movement" viewBox="0 0 24 24"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"/><circle cx="6.5" cy="18" r="2" fill="var(--ic-bg, none)"/><circle cx="17.5" cy="18" r="2" fill="var(--ic-bg, none)"/></symbol><symbol id="i-tickets" viewBox="0 0 24 24"><path d="M21 4H3v13h5v4l5-4h8z"/><path d="M12 7.5v3.6M12 13.8v.1"/></symbol><symbol id="i-lamp" viewBox="0 0 24 24"><path d="M9 17.5h6M10 21h4M8.5 14.5a6.5 6.5 0 1 1 7 0c-.5.5-.7 1.2-.7 3H9.2c0-1.800-.2-2.500-.7-3z"/></symbol><symbol id="i-pm" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15.300l2.200 2.200 4-4"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3.500 2.500 20h19zM12 10v4.500M12 17.200v.1"/></symbol></svg>
 <nav role="tablist" aria-label="Sections">
   <button class="tab-btn active" role="tab" aria-selected="true" data-tab="dashboard" onclick="switchTab('dashboard')"><svg class="ic" aria-hidden="true"><use href="#i-dashboard"/></svg><span class="tl">Overview</span></button>
   <button class="tab-btn" role="tab" aria-selected="false" data-tab="registry" onclick="switchTab('registry')"><svg class="ic" aria-hidden="true"><use href="#i-registry"/></svg><span class="tl">Registry</span></button>
@@ -593,6 +655,15 @@
 
   <!-- TAB 2: REGISTRY -->
   <section id="view-registry" class="view" role="tabpanel">
+    <div class="chips" id="statusChips" role="group" aria-label="Show"></div>
+    <select id="statusFilter" aria-label="Status" onchange="renderRegistry()" hidden>
+      <option value="ALL">All screens</option>
+      <option value="DOWN">Down or to check</option>
+      <option value="ALERT">Lamp at 85% or more</option>
+      <option value="PM">PM overdue</option>
+      <option value="NOPM">No PM yet</option>
+      <option value="AUDIT">Serial missing</option>
+    </select>
     <div class="filters">
       <input type="text" id="searchInput" aria-label="Search screens" placeholder="Search QR ID, Serial, Model, Hall..." oninput="renderRegistry()" style="min-width:250px;" />
       <select id="branchFilter" aria-label="Branch" data-admin onchange="branchTouched = true; lsSet('10star_cmms_branch', this.value); refreshProjectorOptions(); renderRegistry()">
@@ -603,14 +674,6 @@
         <option value="Laser">Laser Phosphor (22)</option>
         <option value="Xenon">Xenon Arc Lamp (9)</option>
         <option value="Dual">NEC Dual-Lamp (6)</option>
-      </select>
-      <select id="statusFilter" aria-label="Status" onchange="renderRegistry()">
-        <option value="ALL">All Statuses</option>
-        <option value="DOWN">Down / Needs Attention</option>
-        <option value="ALERT">85%+ Lamp Alert Only</option>
-        <option value="AUDIT">Missing Serial / Audit Gap</option>
-        <option value="PM">PM overdue</option>
-        <option value="NOPM">No PM recorded yet</option>
       </select>
       <button class="btn-primary btn-sm" type="button" data-admin onclick="openFleetAdd()">+ Add screen</button>
     </div>
@@ -713,6 +776,7 @@
         </div>
 
         <h3 class="step"><span id="checklistTitle">Checklist</span> <span class="hint" id="checkCount"></span></h3>
+        <div class="check-bar" aria-hidden="true"><i id="checkBar"></i></div>
         <p class="step-note">Tick only the work that was done.</p>
         <div class="checklist-box" id="checklistContainer" role="group" aria-labelledby="checklistTitle"></div>
 
@@ -820,10 +884,11 @@
   <section id="view-tickets" class="view" role="tabpanel">
     <div class="card">
       <div class="section-title"><span>Problem tickets</span></div>
-      <div class="filters">
-        <select id="tkStatusFilter" aria-label="Ticket status" onchange="renderTickets()">
-          <option value="ACTIVE">Not solved, or solved in the last 7 days</option><option value="Open">Open</option><option value="In progress">In progress</option><option value="Solved">Solved</option><option value="ALL">All tickets</option>
-        </select>
+      <div class="chips" id="tkChips" role="group" aria-label="Show"></div>
+      <select id="tkStatusFilter" aria-label="Ticket status" onchange="renderTickets()" hidden>
+        <option value="ACTIVE">Not solved or recent</option><option value="Open">Open</option><option value="In progress">In progress</option><option value="Solved">Solved</option><option value="ALL">All tickets</option>
+      </select>
+      <div class="filters" data-admin>
         <select id="tkBranchFilter" data-admin aria-label="Branch" onchange="renderTickets()"></select>
       </div>
       <div class="table-wrap cards">
@@ -836,14 +901,13 @@
   </section>
 
   <section id="view-movement" class="view" role="tabpanel">
-    <div class="kpi-grid" id="mvKpi"></div>
-
     <div class="card" style="margin-bottom:24px;">
       <div class="section-title"><span>Record asset movement</span></div>
       <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
-        Track projectors and media servers moving between halls, branches, storage and vendors. Exchanging or installing a unit in a hall also updates the Registry.
+        When you exchange or install a unit, the Registry is updated too.
       </p>
       <form id="mvForm" onsubmit="submitMovement(event)">
+        <h3 class="step">What is moving</h3>
         <div class="form-grid" style="margin-bottom:16px;">
           <div class="form-group">
             <label for="mvType">Movement type *</label>
@@ -861,28 +925,9 @@
               <option value="other" id="mvAssetOther">Other part / equipment</option>
             </select>
           </div>
-          <div class="form-group">
-            <label for="mvDate">Movement date *</label>
-            <input type="date" id="mvDate" required onchange="this.dataset.auto=''" />
-          </div>
-          <div class="form-group">
-            <label for="mvTech">Done by (PIC) *</label>
-            <input type="text" id="mvTech" required placeholder="Technician / engineer" />
-          </div>
-          <div class="form-group">
-            <label for="mvReason">Reason</label>
-            <select id="mvReason">
-              <option>Breakdown / repair</option>
-              <option>Upgrade</option>
-              <option>Hall closure / reduced demand</option>
-              <option>Branch reallocation</option>
-              <option>Spare / stock replenishment</option>
-              <option>Loan / temporary use</option>
-              <option>Other</option>
-            </select>
-          </div>
         </div>
 
+        <h3 class="step">From and to</h3>
         <div id="mvExchange" class="form-grid" style="margin-bottom:16px;">
           <div class="form-group"><label for="mvHallA">Hall A *</label><select id="mvHallA" onchange="onMoveChange()"></select></div>
           <div class="form-group"><label for="mvHallB">Hall B (swap with) *</label><select id="mvHallB" onchange="onMoveChange()"></select></div>
@@ -923,12 +968,35 @@
           </label>
         </div>
 
-        <div class="form-group" style="margin-bottom:12px;">
+        <h3 class="step">Date and person</h3>
+        <div class="form-grid" style="margin-bottom:16px;">
+          <div class="form-group">
+            <label for="mvDate">Movement date *</label>
+            <input type="date" id="mvDate" required onchange="this.dataset.auto=''" />
+          </div>
+          <div class="form-group">
+            <label for="mvTech">Done by (PIC) *</label>
+            <input type="text" id="mvTech" required placeholder="Technician / engineer" />
+          </div>
+          <div class="form-group">
+            <label for="mvReason">Reason</label>
+            <select id="mvReason">
+              <option>Breakdown / repair</option>
+              <option>Upgrade</option>
+              <option>Hall closure / reduced demand</option>
+              <option>Branch reallocation</option>
+              <option>Spare / stock replenishment</option>
+              <option>Loan / temporary use</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
           <label for="mvNotes">Notes</label>
           <textarea id="mvNotes" rows="2" placeholder="Reference number, condition of the unit, delivery details..."></textarea>
         </div>
-        <div id="mvPreview" style="font-size:12px;line-height:1.7;color:var(--muted);margin-bottom:14px;"></div>
-        <button type="submit" class="btn-primary">Save movement</button>
+        <div id="mvPreview" class="mv-preview"></div>
+        <button type="submit" class="btn-primary" style="margin-top:16px;">Save movement</button>
       </form>
     </div>
 
@@ -937,6 +1005,7 @@
         <span>Movement records</span>
         <button class="btn-secondary btn-sm" type="button" onclick="exportMovementsCSV()">Download CSV</button>
       </div>
+      <p class="step-note" id="mvKpi"></p>
       <div class="filters">
         <input type="text" id="mvSearch" aria-label="Search movements" placeholder="Search serial, model, hall, branch, notes..." oninput="renderMovements()" style="min-width:260px;" />
         <select id="mvBranchFilter" aria-label="Branch" onchange="renderMovements()"></select>
@@ -965,7 +1034,7 @@
   </section>
 </main>
 
-<footer class="site-footer">10STAR CINEMAS SDN. BHD. - 2026 - Designed by EL<div id="versionLine" style="margin-top:4px;font-size:12px;letter-spacing:0;"></div></footer>
+<footer class="site-footer">10STAR CINEMAS SDN. BHD. - <span id="footYear">2027</span> - Designed by EL<div id="versionLine" style="margin-top:4px;font-size:12px;letter-spacing:0;"></div></footer>
 
 <div class="modal-bg" id="ticketModal" onclick="if(event.target===this)closeTicket()">
   <div class="modal-card" style="max-width:640px;" role="dialog" aria-modal="true" aria-labelledby="tkTitle">
@@ -1202,7 +1271,7 @@ function labelCells(bodyId) {
 // ---------- Version ----------
 // Raise this with every change to this page and add a line to "Version history" in README.md.
 // Big change: 3.0.0. New feature: 2.6.0. Small fix: 2.5.1.
-const PORTAL_VERSION = "2.12.0";
+const PORTAL_VERSION = "2.13.0";
 // The Apps Script reports its own number (SCRIPT_VERSION in the .gs file) when the data loads.
 const NEEDS_SCRIPT = 15; // the Apps Script version this page is made for
 let scriptNo; // number of the Apps Script that answered last; 10 for the ones that do not report it
@@ -1212,6 +1281,12 @@ function showVersion(script) {
     (script === undefined ? "" : script ? ` | Script v${script}` : " | Script v10 or earlier");
 }
 showVersion();
+document.getElementById("footYear").textContent = new Date().getFullYear();
+// The icons of the sections are drawn in place, so their parts can move
+document.querySelectorAll(".tab-btn .ic, .bottom-nav .ic").forEach(v => {
+  const id = v.querySelector("use").getAttribute("href").slice(1), y = document.getElementById(id);
+  v.setAttribute("viewBox", y.getAttribute("viewBox")); v.innerHTML = y.innerHTML; v.classList.add(id);
+});
 
 // ---------- Login and roles ----------
 // The server checks every request. Hiding buttons here only keeps the screen simple for each role.
@@ -1318,7 +1393,7 @@ function enterApp() {
   initDropdowns(); renderAll(); prefillTech();
   filmRun(true);
   openScan(false);
-  return syncFromSheet(true).finally(() => { if (loading && session === mine) { loading = false; if (!state.screens.length) renderDashboard(); } filmRun(false); openScan(true); });
+  return syncFromSheet(true).finally(() => { if (loading && session === mine) { loading = false; if (!state.screens.length) renderAll(); } filmRun(false); openScan(true); });
 }
 async function loginPost(btnId, busy, action, data) {
   const b = document.getElementById(btnId), label = b.textContent;
@@ -1648,9 +1723,11 @@ function renderTickets() {
   el("bnTicketBadge").hidden = !open; el("bnTicketBadge").textContent = open || "";
   const sf = el("tkStatusFilter").value, order = { "Show stopped": 0, "Show affected": 1 };
   const rank = t => t.status === "Solved" ? 9 : (order[t.severity] === undefined ? 2 : order[t.severity]);
-  const list = state.tickets.filter(t => (sf === "ALL" || (sf === "ACTIVE" ? t.status !== "Solved" || recentlySolved(t) : t.status === sf)) && (bf.value === "ALL" || t.branch === bf.value)).sort((a, b) => rank(a) - rank(b));
+  const inList = (t, f) => f === "ALL" || (f === "ACTIVE" ? t.status !== "Solved" || recentlySolved(t) : t.status === f), here = state.tickets.filter(t => bf.value === "ALL" || t.branch === bf.value);
+  chips("tkChips", "tkStatusFilter", v => here.filter(t => inList(t, v)).length);
+  const list = here.filter(t => inList(t, sf)).sort((a, b) => rank(a) - rank(b));
   const btn = (t, to, label, cls) => `<button class="${cls} btn-sm" data-t="${esc(t.id)}" onclick="setTicketStatus(this.dataset.t, '${to}')">${label}</button>`;
-  el("ticketBody").innerHTML = list.map(t => `
+  el("ticketBody").innerHTML = waiting() ? skRows(7) : list.map(t => `
     <tr class="${t.status !== "Solved" && t.severity === "Show stopped" ? "row-down" : ""}">
       <td><strong>${esc(t.id)}</strong><br><span style="font-size:12px;color:var(--muted);">${esc(t.createdAt)}</span></td>
       <td><strong>${esc(t.hallId)}</strong></td>
@@ -2040,12 +2117,22 @@ function toggleMoreMenu(force) {
 document.addEventListener("click", e => { if (!e.target.closest("#moreMenu") && !e.target.closest("#bnMore")) toggleMoreMenu(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") toggleMoreMenu(false); });
 
+function moveMark(from, to) {
+  if (!from || !to || from === to) return;
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), ic = to.querySelector(".ic");
+  if (!a.width || !b.width) return; // the other menu, not shown at this screen size
+  from.classList.remove("slid");
+  if (Math.abs(a.top - b.top) < 2) { to.style.setProperty("--dx", a.left - b.left + "px"); to.style.setProperty("--sx", a.width / b.width); to.classList.add("slid"); setTimeout(() => to.classList.remove("slid"), 400); }
+  if (ic) { ic.classList.add("go"); setTimeout(() => ic.classList.remove("go"), 500); }
+}
 function switchTab(tab) {
   if (!canOpen(tab)) tab = "dashboard";
   toggleMoreMenu(false);
+  const openNow = () => [".tab-btn.active", ".bottom-nav button.active"].map(q => document.querySelector(q)), was = openNow();
   document.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("active", b.dataset.go === tab));
   document.getElementById("bnMore").classList.toggle("active", ["kdm", "movement", "logs"].includes(tab));
   document.querySelectorAll(".tab-btn").forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+  openNow().forEach((to, i) => moveMark(was[i], to));
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById(`view-${tab}`).classList.add("active");
   if (tab === "maintenance") { refreshHallBoxes(); loadQr().catch(() => {}); } // the QR reader is then kept for use without internet
@@ -2195,6 +2282,9 @@ function saveLampHours() {
   showToast(`Lamp hours saved for ${plural(updates.length, "hall")}.` + (todo ? ` ${todo} still to do.` : " All done this month."));
 }
 
+// Grey shapes in place of a list while the first data is on its way
+const waiting = () => loading && !state.screens.length;
+const skRows = cols => `<tr><td class="empty sk-cell" colspan="${cols}"><span class="sr">Loading your data…</span><span class="sk" style="width:38%"></span><span class="sk" style="width:72%"></span></td></tr>` + `<tr aria-hidden="true"><td class="empty sk-cell" colspan="${cols}"><span class="sk" style="width:30%"></span><span class="sk" style="width:60%"></span></td></tr>`.repeat(2);
 let loading = false; // the first data of this sign-in is on its way
 function renderDashboard() {
   const totalSeats = state.screens.reduce((a, s) => a + s.seats, 0);
@@ -2211,7 +2301,7 @@ function renderDashboard() {
     downBanner.style.display = "flex";
     downBanner.innerHTML = `
       <div>
-        ${downScreens.length ? `<strong>⚠ ${downScreens.length} screen${downScreens.length > 1 ? "s are" : " is"} DOWN:</strong> ${names(downScreens)}` : ""}
+        ${downScreens.length ? `<strong><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg> ${downScreens.length} screen${downScreens.length > 1 ? "s are" : " is"} DOWN:</strong> ${names(downScreens)}` : ""}
         ${downScreens.length && attnScreens.length ? "<br>" : ""}
         ${attnScreens.length ? `<span style="color:var(--warn-t);">${attnScreens.length} need${attnScreens.length > 1 ? "" : "s"} attention: ${names(attnScreens)}</span>` : ""}
       </div>
@@ -2225,8 +2315,8 @@ function renderDashboard() {
 
   const banner = document.getElementById("auditBanner");
   if (!state.screens.length) {
-    banner.style.display = "flex";
-    banner.innerHTML = loading ? "<div><strong>Loading your data…</strong></div>" : `<div><strong>No data loaded yet.</strong> Tap Sync now to load it.</div>`;
+    banner.style.display = loading ? "none" : "flex";
+    banner.innerHTML = loading ? "" : `<div><strong>No data loaded yet.</strong> Tap Sync now to load it.</div>`;
   } else if (missingSerials.length || missingKdm.length) {
     banner.style.display = "flex";
     banner.innerHTML = `
@@ -2246,12 +2336,12 @@ function renderDashboard() {
   // Each number opens the list behind it
   const openT = state.tickets.filter(t => t.status !== "Solved"), stopped = openT.filter(t => t.severity === "Show stopped").length;
   const late = state.screens.filter(pmOverdue).length, never = state.screens.filter(pmNever).length, none = !state.screens.length;
-  const tile = (label, val, sub, tone, go) => `<button type="button" class="card kpi${tone && !none ? " kpi-" + tone : ""}" onclick="${go}"><span class="kpi-label">${label}</span><span class="kpi-val">${none ? "–" : val}</span><span class="kpi-sub">${none ? (loading ? "Loading…" : "No data yet") : sub}</span></button>`;
+  const tile = (icon, label, val, sub, tone, go) => `<button type="button" class="card kpi${tone && !none ? " kpi-" + tone : ""}" onclick="${go}"><span class="kpi-label">${label}<svg class="ic" aria-hidden="true"><use href="#i-${icon}"/></svg></span><span class="kpi-val">${waiting() ? `<span class="sk"></span>` : none ? "–" : val}</span><span class="kpi-sub">${waiting() ? `<span class="sk"></span>` : none ? "No data yet" : sub}</span></button>`;
   document.getElementById("kpiGrid").innerHTML =
-    tile("Screens running", `${activeScreens.length} <small>of ${state.screens.length}</small>`, downScreens.length || attnScreens.length ? [downScreens.length ? downScreens.length + " down" : "", attnScreens.length ? attnScreens.length + " to check" : ""].filter(Boolean).join(", ") : "All screens running", downScreens.length ? "bad" : attnScreens.length ? "warn" : "ok", downScreens.length || attnScreens.length ? "showDownScreens()" : "showInRegistry('ALL')")
-    + tile("Open tickets", openT.length, stopped ? `${plural(stopped, "show")} stopped` : openT.length ? "No show stopped" : "No open problems", stopped ? "bad" : openT.length ? "warn" : "ok", "switchTab('tickets')")
-    + tile("Lamps at 85% or more", lampAlerts.length, lampAlerts.length ? "Plan a bulb order or swap" : "All lamps under 85%", lampAlerts.length ? "warn" : "ok", "showInRegistry('ALERT')")
-    + tile("PM overdue", late, never ? `${plural(never, "hall")} without a PM yet` : late ? "Service these halls first" : "All halls up to date", late ? "warn" : never ? "" : "ok", `showInRegistry('${late || !never ? "PM" : "NOPM"}')`);
+    tile("registry", "Screens running", `${activeScreens.length} <small>of ${state.screens.length}</small>`, downScreens.length || attnScreens.length ? [downScreens.length ? downScreens.length + " down" : "", attnScreens.length ? attnScreens.length + " to check" : ""].filter(Boolean).join(", ") : "All screens running", downScreens.length ? "bad" : attnScreens.length ? "warn" : "ok", downScreens.length || attnScreens.length ? "showDownScreens()" : "showInRegistry('ALL')")
+    + tile("tickets", "Open tickets", openT.length, stopped ? `${plural(stopped, "show")} stopped` : openT.length ? "No show stopped" : "No open problems", stopped ? "bad" : openT.length ? "warn" : "ok", "switchTab('tickets')")
+    + tile("lamp", "Lamps at 85%+", lampAlerts.length, lampAlerts.length ? "Plan a bulb order or swap" : "All lamps under 85%", lampAlerts.length ? "warn" : "ok", "showInRegistry('ALERT')")
+    + tile("pm", "PM overdue", late, never ? `${plural(never, "hall")} without a PM yet` : late ? "Service these halls first" : "All halls up to date", late ? "warn" : never ? "" : "ok", `showInRegistry('${late || !never ? "PM" : "NOPM"}')`);
 
   const stCount = {};
   state.branches.forEach(b => { stCount[b.state] = (stCount[b.state] || 0) + 1; });
@@ -2294,7 +2384,7 @@ function renderDashboard() {
     .sort((x, y) => rank(x) - rank(y));
   const noPmRow = listNoPm ? "" : `<tr><td class="act" colspan="6"><div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;"><span><strong>${watchItems.length ? "Also: " : ""}${onlyNoPm.length} halls</strong> have no PM recorded yet.</span><button class="btn-secondary btn-sm" onclick="showNoPm()">Show the list</button></div></td></tr>`;
   const wb = document.getElementById("watchlistBody");
-  wb.innerHTML = !state.screens.length ? `<tr><td class="empty" colspan="6">${loading ? "Loading your data…" : "No data loaded yet."}</td></tr>` : watchItems.length || noPmRow ? watchItems.map(x => {
+  wb.innerHTML = waiting() ? skRows(6) : !state.screens.length ? `<tr><td class="empty" colspan="6">No data loaded yet.</td></tr>` : watchItems.length || noPmRow ? watchItems.map(x => {
     const pct = Math.round((x.runtimeHrs / x.ratedHrs) * 100);
     const issues = [];
     if (isDown(x)) issues.push(`<span class="badge badge-danger">Screen down: ${esc(x.status)}</span>`);
@@ -2332,8 +2422,18 @@ const openRows = new Set(); // cards opened on a phone stay open when new data c
 function toggleRow(b) {
   const p = b.dataset.p, on = !openRows.has(p);
   if (on) openRows.add(p); else openRows.delete(p);
-  b.closest("tr").classList.toggle("open", on);
+  b.closest("tr").classList.toggle("open", on); b.closest("tr").classList.toggle("fresh", on);
   b.setAttribute("aria-expanded", on); b.textContent = on ? "Hide details" : "Show details";
+}
+const hasStatus = (x, f) => f === "DOWN" ? isOff(x) : f === "ALERT" ? lampAlert(x) : f === "AUDIT" ? x.prjSerial === "MISSING" : f === "PM" ? pmOverdue(x) : f === "NOPM" ? pmNever(x) : true;
+// One button for each choice of a list, with how many there are. The list itself keeps the choice.
+function chips(boxId, listId, count) {
+  const box = el(boxId), list = el(listId), held = box.contains(document.activeElement) ? document.activeElement.dataset.v : "";
+  box.innerHTML = [...list.options].map(o => `<button type="button" data-v="${esc(o.value)}" aria-pressed="${o.value === list.value}">${esc(o.text)} ${waiting() ? "" : `<b>${count(o.value)}</b>`}</button>`).join("");
+  box.onclick = e => { const b = e.target.closest("button"); if (b) { b.focus(); list.value = b.dataset.v; list.onchange(); } };
+  const at = box.querySelector('[aria-pressed="true"]');
+  if (held) box.querySelector(`[data-v="${held}"]`).focus({ preventScroll: true });
+  if (at) box.scrollLeft = at.offsetLeft - box.offsetLeft - 40;
 }
 function renderRegistry() {
   const q = document.getElementById("searchInput").value.toLowerCase();
@@ -2341,22 +2441,20 @@ function renderRegistry() {
   const lf = document.getElementById("lightFilter").value;
   const sf = document.getElementById("statusFilter").value;
 
-  const filtered = state.screens.filter(s => {
+  const base = state.screens.filter(s => {
     if (bf !== "ALL" && s.branch !== bf) return false;
     if (lf !== "ALL" && s.lightType !== lf) return false;
-    if (sf === "DOWN" && !isOff(s)) return false;
-    if (sf === "ALERT" && !lampAlert(s)) return false;
-    if (sf === "AUDIT" && s.prjSerial !== "MISSING") return false;
-    if (sf === "PM" && !pmOverdue(s)) return false;
-    if (sf === "NOPM" && !pmNever(s)) return false;
     if (q) {
       const hay = `${s.prjId} ${s.hallId} ${s.prjMake} ${s.prjModel} ${s.prjSerial} ${s.srvMake} ${s.srvModel} ${s.srvSerial} ${s.notes}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
   });
+  const filtered = base.filter(x => hasStatus(x, sf));
 
   const regBody = document.getElementById("registryBody");
+  chips("statusChips", "statusFilter", v => base.filter(x => hasStatus(x, v)).length);
+  if (waiting()) { regBody.innerHTML = skRows(8); return; }
   if (!filtered.length) {
     regBody.innerHTML = `<tr><td class="empty" colspan="8">${state.screens.length ? "No screens match these filters. Clear the search or choose All in the filters." : "No screens loaded yet. Click Sync now to load them."}</td></tr>`;
     return;
@@ -2370,7 +2468,7 @@ function renderRegistry() {
 
     const pm = pmInfo(s);
     const pmCell = !pm.last ? `<span style="color:var(--muted);font-size:13px;">No PM recorded yet</span>`
-      : `<div style="font-size:13px;">${esc(pm.last)}</div>` + (pm.overdueDays ? `<span class="badge badge-danger">Overdue ${plural(pm.overdueDays, "day")}</span>` : `<span style="font-size:12px;color:${pm.daysLeft <= 14 ? "var(--amber)" : "var(--muted)"};">Due ${esc(pm.due)} (${pm.daysLeft} d)</span>`);
+      : `<div style="font-size:13px;">${esc(pm.last)}</div>` + (pm.overdueDays ? `<span class="badge badge-danger">Overdue ${plural(pm.overdueDays, "day")}</span>` : `<span style="font-size:12px;color:${pm.daysLeft <= 14 ? "var(--amber)" : "var(--muted)"};">Due ${esc(pm.due)} <span style="white-space:nowrap;">(${pm.daysLeft} d)</span></span>`);
     return `
       <tr class="${isDown(s) ? "row-down" : isOff(s) ? "row-attn" : ""}${openRows.has(s.prjId) ? " open" : ""}">
         <td data-label="Hall" style="white-space:nowrap;"><strong>${esc(s.hallId)}</strong><div class="qr-id">${esc(s.prjId)}</div></td>
@@ -2382,7 +2480,7 @@ function renderRegistry() {
           <div style="font-size:12px;margin-top:3px;">${Number(s.runtimeHrs).toLocaleString()} / ${Number(s.ratedHrs).toLocaleString()} hrs (${pct}%)</div>
           <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${barColor};"></div></div></div></td>
         <td data-label="Media server"><div class="cv">${esc(s.srvMake)} ${esc(s.srvModel)}<br>
-          <span style="font-size:12px;color:var(--muted);">S/N ${esc(s.srvSerial)}. Firmware ${esc(s.srvFw)}</span></div></td>
+          <span style="font-size:12px;color:var(--muted);">S/N ${esc(s.srvSerial)}. <span style="white-space:nowrap;">Firmware ${esc(s.srvFw)}</span></span></div></td>
         <td data-label="Seats, ratio, audio" style="font-size:12px;"><div class="cv">
           ${Number(s.seats).toLocaleString()} seats, ${esc(s.ratio)}${s.audio === undefined ? "" : `<br>${s.audio ? "Audio " + esc(s.audio) : `<span style="color:var(--muted);">Audio not set</span>`}${s.hfr ? "<br>HFR " + esc(s.hfr) : ""}`}
         </div></td>
@@ -2471,6 +2569,7 @@ document.getElementById("mntForm").addEventListener("focusin", e => { if (e.targ
 document.getElementById("mntForm").addEventListener("reset", () => { moreFor = ""; document.getElementById("mntMore").open = false; });
 function formCounts() {
   const all = document.querySelectorAll('input[name="chkItem"]'), on = [...all].filter(c => c.checked).length;
+  el("checkBar").style.transform = `scaleX(${all.length ? on / all.length : 0})`;
   el("checkCount").textContent = all.length ? `${on} of ${all.length} done` : "";
   const filled = MORE_BOXES.filter(id => Number(el(id).value) || (id === "fFirmware" && el(id).value.trim())).length
     + ["fPrjSerial", "fSrvSerial"].filter(id => changedBox(id) !== undefined).length;
@@ -2777,6 +2876,7 @@ function submitMaintenance(e) {
 
 function renderLogs() {
   const body = document.getElementById("logsBody");
+  if (waiting()) { body.innerHTML = skRows(8); return; }
   if (!state.logs.length) { body.innerHTML = `<tr><td class="empty" colspan="8">No maintenance records yet. Use Log service to add the first one.</td></tr>`; return; }
   body.innerHTML = state.logs.map(l => {
     const cat = String(l.cat || "");
@@ -3057,11 +3157,15 @@ function quickLog(prjId, cat) {
 let toastTimer;
 function showToast(msg, isError) {
   const t = document.getElementById("toast");
-  t.textContent = msg;
+  const words = document.createElement("span"); words.textContent = msg;
+  t.style.display = "none"; // so a second message in a row also moves in
+  t.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${isError ? '<circle cx="12" cy="12" r="9"/><path d="M12 7.500v5M12 16v.1"/>' : '<path class="draw" pathLength="1" d="M4.500 12.500l5 5L19.500 7"/>'}</svg>`;
+  t.append(words);
   t.className = "toast" + (isError ? " err" : "");
-  t.style.display = "block";
+  void t.offsetWidth;
+  t.style.display = "flex";
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.style.display = "none"; }, isError ? 6500 : 2800);
+  toastTimer = setTimeout(() => { t.classList.add("out"); toastTimer = setTimeout(() => { t.style.display = "none"; }, 150); }, isError ? 6500 : 2800);
 }
 function showError(msg) { showToast(msg, true); }
 
@@ -3368,11 +3472,8 @@ function renderMovements() {
   const all = state.movements;
   const month = todayStr().slice(0, 7);
   const last = all.map(m => m.date).filter(Boolean).sort().pop();
-  document.getElementById("mvKpi").innerHTML = `
-    <div class="card"><div class="kpi-label">Total Movements</div><div class="kpi-val">${all.length}</div><div class="kpi-sub">All recorded asset movements</div></div>
-    <div class="card"><div class="kpi-label">Inter-Branch</div><div class="kpi-val" style="color:var(--blue);">${all.filter(isInterBranch).length}</div><div class="kpi-sub">Moved between different branches</div></div>
-    <div class="card"><div class="kpi-label">This Month</div><div class="kpi-val" style="color:var(--green);">${all.filter(m => String(m.date || "").startsWith(month)).length}</div><div class="kpi-sub">${esc(month)}</div></div>
-    <div class="card"><div class="kpi-label">Latest Movement</div><div class="kpi-val" style="font-size:22px;">${esc(last || "-")}</div><div class="kpi-sub">Most recent recorded date</div></div>`;
+  const n = f => all.filter(f).length;
+  document.getElementById("mvKpi").textContent = all.length ? `${plural(all.length, "movement")} in total, ${n(m => String(m.date || "").startsWith(month))} this month, ${n(isInterBranch)} between cinemas. Latest: ${last || "no date"}.` : "";
 
   const list = filteredMovements();
   const typeBadge = { "Exchange between halls": "badge-warn", "Install / Replacement": "badge-ok", "Removed from hall": "badge-danger" };
@@ -3387,7 +3488,7 @@ function renderMovements() {
       <td><span class="badge ${typeBadge[m.moveType] || "badge-info"}">${esc(m.moveType)}</span>${isInterBranch(m) ? `<br><span class="badge badge-info" style="margin-top:4px;">Inter-branch</span>` : ""}</td>
       <td style="max-width:300px;font-size:12px;">${esc(m.reason)}${m.reason && m.notes ? "<br>" : ""}<span style="color:var(--muted);">${esc(m.notes)}</span></td>
       <td>${esc(m.tech) || "-"}</td>
-    </tr>`).join("") || `<tr><td class="empty" colspan="8">No movements found. Record one with the form above.</td></tr>`;
+    </tr>`).join("") || `<tr><td class="empty" colspan="8">${all.length ? "No movements match these filters." : "No movements yet. Save one with the form above and it is listed here."}</td></tr>`;
   labelCells("mvBody");
   document.getElementById("mvCount").textContent = `Showing ${list.length} of ${all.length} records`;
 }

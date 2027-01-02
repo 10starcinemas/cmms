@@ -163,6 +163,7 @@ The bottom of the portal shows both versions, for example `Portal v2.12.0 | Scri
 
 | Portal | Date | Changes |
 |--------|------|---------|
+| 2.13.0 | 2027-01-02 | Small motion that answers a tap: the gold mark slides to the chosen section and its icon moves once, ticks and messages draw in, and the status turns while syncing. Grey shapes show while the first data loads. Status buttons with counts in Registry and Tickets, dialogs rise from the bottom on phones, messages never cover the buttons of a dialog, and the Movement form comes first and follows steps. All motion is off when the device asks for less motion. No script change |
 | 2.12.0 | 2027-01-01 | Clearer layout: Needs action comes first on Overview and each number opens its list, the service form follows the order of the work, the KDM sheet section says first whether a cinema is ready to send and keeps the chosen cinema after Sync now, Tickets is on the phone bar, phone cards start with the hall, and section names are shorter. Labels and contrast fixed. No script change |
 | 2.11.2 | 2027-01-01 | Messages in the portal say 10Star CMMS, system or data file, and no longer name the Google Sheet. No script change |
 | 2.11.1 | 2026-12-31 | **Scan QR tag** stands beside the hall list in both forms, so the boxes in the row stay level; the projector list starts with the hall code. No script change |
